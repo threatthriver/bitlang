@@ -1,0 +1,240 @@
+// vm.s - BitLang 32-bit Binary VM with ARM64 NEON SIMD Acceleration
+
+.include "src/defs.inc"
+
+.global execute_binary
+
+.align 2
+
+execute_binary:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+
+    adrp x19, code_buf@PAGE
+    add x19, x19, code_buf@PAGEOFF
+    adrp x20, vm_regs@PAGE
+    add x20, x20, vm_regs@PAGEOFF
+    adrp x27, vm_vregs@PAGE
+    add x27, x27, vm_vregs@PAGEOFF
+    adrp x21, insn_count@PAGE
+    add x21, x21, insn_count@PAGEOFF
+    ldr x21, [x21]
+    mov x22, #0
+
+.vm_loop:
+    cmp x22, x21
+    b.ge .vm_done
+
+    ldr w23, [x19, x22, lsl #2]
+    add x22, x22, #1
+
+    lsr w24, w23, #24
+    ubfx w25, w23, #16, #8
+    and w26, w23, #0xffff
+
+    cmp w24, #OP_HLT
+    b.eq .vm_done
+    cmp w24, #OP_SET_IMM
+    b.eq .vm_set_imm
+    cmp w24, #OP_MOV_REG
+    b.eq .vm_mov_reg
+    cmp w24, #OP_ADD_REG
+    b.eq .vm_add_reg
+    cmp w24, #OP_ADD_IMM
+    b.eq .vm_add_imm
+    cmp w24, #OP_SUB_REG
+    b.eq .vm_sub_reg
+    cmp w24, #OP_SUB_IMM
+    b.eq .vm_sub_imm
+    cmp w24, #OP_MUL_REG
+    b.eq .vm_mul_reg
+    cmp w24, #OP_JMP
+    b.eq .vm_jmp
+    cmp w24, #OP_JNZ
+    b.eq .vm_jnz
+    cmp w24, #OP_OUT_DEC
+    b.eq .vm_out_dec
+    cmp w24, #OP_OUT_BIN
+    b.eq .vm_out_bin
+    cmp w24, #OP_VFILL
+    b.eq .vm_vfill
+    cmp w24, #OP_VSET
+    b.eq .vm_vset
+    cmp w24, #OP_VADD
+    b.eq .vm_vadd
+    cmp w24, #OP_VMUL
+    b.eq .vm_vmul
+    cmp w24, #OP_VRELU
+    b.eq .vm_vrelu
+    cmp w24, #OP_VDOT
+    b.eq .vm_vdot
+    cmp w24, #OP_VOUT
+    b.eq .vm_vout
+    cmp w24, #OP_XOR_REG
+    b.eq .vm_xor_reg
+    cmp w24, #OP_POPCNT
+    b.eq .vm_popcnt
+    b .vm_loop
+
+.vm_set_imm:
+    sxth x0, w26
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_mov_reg:
+    and w26, w26, #7
+    ldr x0, [x20, x26, lsl #3]
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_add_reg:
+    and w26, w26, #7
+    ldr x0, [x20, x25, lsl #3]
+    ldr x1, [x20, x26, lsl #3]
+    add x0, x0, x1
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_add_imm:
+    ldr x0, [x20, x25, lsl #3]
+    sxth x1, w26
+    add x0, x0, x1
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_sub_reg:
+    and w26, w26, #7
+    ldr x0, [x20, x25, lsl #3]
+    ldr x1, [x20, x26, lsl #3]
+    sub x0, x0, x1
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_sub_imm:
+    ldr x0, [x20, x25, lsl #3]
+    sxth x1, w26
+    sub x0, x0, x1
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_mul_reg:
+    and w26, w26, #7
+    ldr x0, [x20, x25, lsl #3]
+    ldr x1, [x20, x26, lsl #3]
+    mul x0, x0, x1
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_jmp:
+    uxtw x22, w26
+    b .vm_loop
+
+.vm_jnz:
+    ldr x0, [x20, x25, lsl #3]
+    cbz x0, .vm_loop
+    uxtw x22, w26
+    b .vm_loop
+
+.vm_out_dec:
+    ldr x0, [x20, x25, lsl #3]
+    bl print_s64_dec
+    b .vm_loop
+
+.vm_out_bin:
+    ldr x0, [x20, x25, lsl #3]
+    bl print_u32_bin
+    b .vm_loop
+
+.vm_vfill:
+    and w25, w25, #3
+    sxth w0, w26
+    dup v0.4s, w0
+    add x1, x27, x25, lsl #4
+    str q0, [x1]
+    b .vm_loop
+
+.vm_vset:
+    lsr w0, w25, #2
+    and w0, w0, #3
+    and w1, w25, #3
+    sxth w2, w26
+    add x3, x27, x0, lsl #4
+    str w2, [x3, x1, lsl #2]
+    b .vm_loop
+
+.vm_vadd:
+    and w25, w25, #3
+    and w26, w26, #3
+    add x0, x27, x25, lsl #4
+    add x1, x27, x26, lsl #4
+    ldr q0, [x0]
+    ldr q1, [x1]
+    add v0.4s, v0.4s, v1.4s
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vmul:
+    and w25, w25, #3
+    and w26, w26, #3
+    add x0, x27, x25, lsl #4
+    add x1, x27, x26, lsl #4
+    ldr q0, [x0]
+    ldr q1, [x1]
+    mul v0.4s, v0.4s, v1.4s
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vrelu:
+    and w25, w25, #3
+    add x0, x27, x25, lsl #4
+    ldr q0, [x0]
+    movi v1.4s, #0
+    smax v0.4s, v0.4s, v1.4s
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vdot:
+    and w25, w25, #7
+    lsr w0, w26, #4
+    and w0, w0, #3
+    and w1, w26, #3
+    add x2, x27, x0, lsl #4
+    add x3, x27, x1, lsl #4
+    ldr q0, [x2]
+    ldr q1, [x3]
+    mul v0.4s, v0.4s, v1.4s
+    addv s0, v0.4s
+    smov x4, v0.s[0]
+    str x4, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_vout:
+    and w25, w25, #3
+    add x0, x27, x25, lsl #4
+    bl print_vec4
+    b .vm_loop
+
+.vm_xor_reg:
+    and w25, w25, #7
+    and w26, w26, #7
+    ldr x0, [x20, x25, lsl #3]
+    ldr x1, [x20, x26, lsl #3]
+    eor x0, x0, x1
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_popcnt:
+    and w25, w25, #7
+    and w26, w26, #7
+    ldr x0, [x20, x26, lsl #3]
+    fmov d0, x0
+    cnt v0.8b, v0.8b
+    addv b0, v0.8b
+    umov w1, v0.b[0]
+    uxtw x1, w1
+    str x1, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_done:
+    ldp x29, x30, [sp], #16
+    ret

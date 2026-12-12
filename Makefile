@@ -1,0 +1,18 @@
+CC = clang
+ASFLAGS = -arch arm64
+SRCS = src/main.s src/compiler.s src/vm.s src/utils.s
+TARGET = bitc
+
+all: $(TARGET)
+
+$(TARGET): $(SRCS) src/defs.inc
+	$(CC) $(ASFLAGS) -o $(TARGET) $(SRCS)
+
+test: $(TARGET)
+	./$(TARGET) examples/demo.bit
+	./$(TARGET) examples/ai_demo.bit
+
+clean:
+	rm -f $(TARGET) out.bin *.o
+
+.PHONY: all test clean

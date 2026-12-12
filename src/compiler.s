@@ -1,0 +1,686 @@
+// compiler.s - Two-pass BitLang assembler & binary emitter
+
+.include "src/defs.inc"
+
+.global pass1_labels
+.global pass2_compile
+.global write_binary_file
+.global print_disassembly
+
+.align 2
+
+// =============================================================================
+// Pass 1: Collect Labels
+// =============================================================================
+pass1_labels:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+
+    adrp x19, src_buf@PAGE
+    add x19, x19, src_buf@PAGEOFF
+    mov x20, #0
+    mov x21, #0
+
+.p1_line:
+    mov x0, x19
+    bl skip_spaces
+    mov x19, x0
+    ldrb w0, [x19]
+    cbz w0, .p1_done
+    cmp w0, #'\n'
+    b.eq .p1_next_line
+    cmp w0, #'#'
+    b.eq .p1_skip_to_nl
+    cmp w0, #'/'
+    b.eq .p1_skip_to_nl
+
+    mov x0, x19
+    adrp x1, tok1@PAGE
+    add x1, x1, tok1@PAGEOFF
+    bl read_token
+    mov x19, x0
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    bl str_len
+    cbz x0, .p1_skip_to_nl
+    adrp x1, tok1@PAGE
+    add x1, x1, tok1@PAGEOFF
+    sub x2, x0, #1
+    ldrb w3, [x1, x2]
+    cmp w3, #':'
+    b.ne .p1_is_insn
+
+    strb wzr, [x1, x2]
+    cmp x21, #MAX_LABELS
+    b.ge .p1_skip_to_nl
+
+    mov x4, #32
+    mul x4, x21, x4
+    adrp x5, labels_tbl@PAGE
+    add x5, x5, labels_tbl@PAGEOFF
+    add x5, x5, x4
+
+    mov x0, x5
+    adrp x1, tok1@PAGE
+    add x1, x1, tok1@PAGEOFF
+    bl str_copy
+    str x20, [x5, #24]
+    add x21, x21, #1
+    b .p1_skip_to_nl
+
+.p1_is_insn:
+    add x20, x20, #1
+
+.p1_skip_to_nl:
+    ldrb w0, [x19]
+    cbz w0, .p1_done
+    add x19, x19, #1
+    cmp w0, #'\n'
+    b.ne .p1_skip_to_nl
+    b .p1_line
+
+.p1_next_line:
+    add x19, x19, #1
+    b .p1_line
+
+.p1_done:
+    adrp x0, label_count@PAGE
+    add x0, x0, label_count@PAGEOFF
+    str x21, [x0]
+    ldp x29, x30, [sp], #16
+    ret
+
+// =============================================================================
+// Pass 2: Compile to 32-bit Binary Instructions
+// =============================================================================
+pass2_compile:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+
+    adrp x19, src_buf@PAGE
+    add x19, x19, src_buf@PAGEOFF
+    mov x20, #0
+
+.p2_line:
+    mov x0, x19
+    bl skip_spaces
+    mov x19, x0
+    ldrb w0, [x19]
+    cbz w0, .p2_done
+    cmp w0, #'\n'
+    b.eq .p2_next_nl
+    cmp w0, #'#'
+    b.eq .p2_skip_nl
+    cmp w0, #'/'
+    b.eq .p2_skip_nl
+
+    mov x0, x19
+    adrp x1, tok1@PAGE
+    add x1, x1, tok1@PAGEOFF
+    bl read_token
+    mov x19, x0
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    bl str_len
+    cbz x0, .p2_skip_nl
+    adrp x1, tok1@PAGE
+    add x1, x1, tok1@PAGEOFF
+    sub x2, x0, #1
+    ldrb w3, [x1, x2]
+    cmp w3, #':'
+    b.eq .p2_skip_nl
+
+    mov x0, x19
+    bl skip_spaces
+    adrp x1, tok2@PAGE
+    add x1, x1, tok2@PAGEOFF
+    bl read_token
+    bl skip_spaces
+    adrp x1, tok3@PAGE
+    add x1, x1, tok3@PAGEOFF
+    bl read_token
+    bl skip_spaces
+    adrp x1, tok4@PAGE
+    add x1, x1, tok4@PAGEOFF
+    bl read_token
+    mov x19, x0
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_set@PAGE
+    add x1, x1, kw_set@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_set
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_mov@PAGE
+    add x1, x1, kw_mov@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_mov
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_add@PAGE
+    add x1, x1, kw_add@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_add
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_sub@PAGE
+    add x1, x1, kw_sub@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_sub
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_mul@PAGE
+    add x1, x1, kw_mul@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_mul
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_jmp@PAGE
+    add x1, x1, kw_jmp@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_jmp
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_jnz@PAGE
+    add x1, x1, kw_jnz@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_jnz
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_out@PAGE
+    add x1, x1, kw_out@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_out
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_bin@PAGE
+    add x1, x1, kw_bin@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_bin
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vfill@PAGE
+    add x1, x1, kw_vfill@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vfill
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vset@PAGE
+    add x1, x1, kw_vset@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vset
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vadd@PAGE
+    add x1, x1, kw_vadd@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vadd
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vmul@PAGE
+    add x1, x1, kw_vmul@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vmul
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vrelu@PAGE
+    add x1, x1, kw_vrelu@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vrelu
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vdot@PAGE
+    add x1, x1, kw_vdot@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vdot
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vout@PAGE
+    add x1, x1, kw_vout@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vout
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_xor@PAGE
+    add x1, x1, kw_xor@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_xor
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_popcnt@PAGE
+    add x1, x1, kw_popcnt@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_popcnt
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_hlt@PAGE
+    add x1, x1, kw_hlt@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_hlt
+
+    b .p2_skip_nl
+
+.emit_set:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl parse_int
+    mov x2, x0
+    mov x0, #OP_SET_IMM
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_mov:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl parse_reg
+    mov x2, x0
+    mov x0, #OP_MOV_REG
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_add:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    ldrb w1, [x0]
+    cmp w1, #'r'
+    b.eq .emit_add_reg
+    bl parse_int
+    mov x2, x0
+    mov x0, #OP_ADD_IMM
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+.emit_add_reg:
+    bl parse_reg
+    mov x2, x0
+    mov x0, #OP_ADD_REG
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_sub:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    ldrb w1, [x0]
+    cmp w1, #'r'
+    b.eq .emit_sub_reg
+    bl parse_int
+    mov x2, x0
+    mov x0, #OP_SUB_IMM
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+.emit_sub_reg:
+    bl parse_reg
+    mov x2, x0
+    mov x0, #OP_SUB_REG
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_mul:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl parse_reg
+    mov x2, x0
+    mov x0, #OP_MUL_REG
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_jmp:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl find_label
+    mov x2, x0
+    mov x0, #OP_JMP
+    mov x1, #0
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_jnz:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl find_label
+    mov x2, x0
+    mov x0, #OP_JNZ
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_out:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x1, x0
+    mov x0, #OP_OUT_DEC
+    mov x2, #0
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_bin:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x1, x0
+    mov x0, #OP_OUT_BIN
+    mov x2, #0
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_vfill:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_vreg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl parse_int
+    mov x2, x0
+    mov x0, #OP_VFILL
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_vset:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_vreg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl parse_int
+    and x0, x0, #3
+    lsl x21, x21, #2
+    orr x21, x21, x0
+    adrp x0, tok4@PAGE
+    add x0, x0, tok4@PAGEOFF
+    bl parse_int
+    mov x2, x0
+    mov x0, #OP_VSET
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_vadd:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_vreg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl parse_vreg
+    mov x2, x0
+    mov x0, #OP_VADD
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_vmul:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_vreg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl parse_vreg
+    mov x2, x0
+    mov x0, #OP_VMUL
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_vrelu:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_vreg
+    mov x1, x0
+    mov x0, #OP_VRELU
+    mov x2, #0
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_vdot:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl parse_vreg
+    mov x22, x0
+    adrp x0, tok4@PAGE
+    add x0, x0, tok4@PAGEOFF
+    bl parse_vreg
+    lsl x22, x22, #4
+    orr x2, x22, x0
+    mov x0, #OP_VDOT
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_vout:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_vreg
+    mov x1, x0
+    mov x0, #OP_VOUT
+    mov x2, #0
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_xor:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl parse_reg
+    mov x2, x0
+    mov x0, #OP_XOR_REG
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_popcnt:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl parse_reg
+    mov x2, x0
+    mov x0, #OP_POPCNT
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_hlt:
+    mov x0, #OP_HLT
+    mov x1, #0
+    mov x2, #0
+    bl emit_word
+
+.p2_skip_nl:
+    ldrb w0, [x19]
+    cbz w0, .p2_done
+    add x19, x19, #1
+    cmp w0, #'\n'
+    b.ne .p2_skip_nl
+    b .p2_line
+
+.p2_next_nl:
+    add x19, x19, #1
+    b .p2_line
+
+.p2_done:
+    adrp x0, insn_count@PAGE
+    add x0, x0, insn_count@PAGEOFF
+    str x20, [x0]
+    ldp x29, x30, [sp], #16
+    ret
+
+emit_word:
+    cmp x20, #MAX_INSNS
+    b.ge .ew_ret
+    and x0, x0, #0xff
+    and x1, x1, #0xff
+    mov x3, #0xffff
+    and x2, x2, x3
+    lsl x0, x0, #24
+    lsl x1, x1, #16
+    orr x0, x0, x1
+    orr w0, w0, w2
+    adrp x3, code_buf@PAGE
+    add x3, x3, code_buf@PAGEOFF
+    str w0, [x3, x20, lsl #2]
+    add x20, x20, #1
+.ew_ret:
+    ret
+
+write_binary_file:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    adrp x0, out_filename@PAGE
+    add x0, x0, out_filename@PAGEOFF
+    mov x1, #O_WRONLY_CREAT_TRUNC
+    mov x2, #0644
+    mov x16, #SYS_OPEN
+    svc #0x80
+    b.cs .wbf_done
+    mov x21, x0
+    adrp x2, insn_count@PAGE
+    add x2, x2, insn_count@PAGEOFF
+    ldr x2, [x2]
+    lsl x2, x2, #2
+    adrp x1, code_buf@PAGE
+    add x1, x1, code_buf@PAGEOFF
+    mov x0, x21
+    mov x16, #SYS_WRITE
+    svc #0x80
+    mov x0, x21
+    mov x16, #SYS_CLOSE
+    svc #0x80
+.wbf_done:
+    ldp x29, x30, [sp], #16
+    ret
+
+print_disassembly:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x0, #1
+    adrp x1, bin_hdr@PAGE
+    add x1, x1, bin_hdr@PAGEOFF
+    adrp x2, bin_hdr_len@PAGE
+    add x2, x2, bin_hdr_len@PAGEOFF
+    ldr x2, [x2]
+    mov x16, #SYS_WRITE
+    svc #0x80
+
+    adrp x21, insn_count@PAGE
+    add x21, x21, insn_count@PAGEOFF
+    ldr x21, [x21]
+    mov x22, #0
+.pd_loop:
+    cmp x22, x21
+    b.ge .pd_done
+    adrp x23, code_buf@PAGE
+    add x23, x23, code_buf@PAGEOFF
+    ldr w0, [x23, x22, lsl #2]
+    bl print_u32_bin
+    add x22, x22, #1
+    b .pd_loop
+.pd_done:
+    mov x0, #1
+    adrp x1, run_hdr@PAGE
+    add x1, x1, run_hdr@PAGEOFF
+    adrp x2, run_hdr_len@PAGE
+    add x2, x2, run_hdr_len@PAGEOFF
+    ldr x2, [x2]
+    mov x16, #SYS_WRITE
+    svc #0x80
+    ldp x29, x30, [sp], #16
+    ret
+
+.section __DATA,__data
+out_filename: .asciz "out.bin"
+
+kw_set:    .asciz "set"
+kw_mov:    .asciz "mov"
+kw_add:    .asciz "add"
+kw_sub:    .asciz "sub"
+kw_mul:    .asciz "mul"
+kw_jmp:    .asciz "jmp"
+kw_jnz:    .asciz "jnz"
+kw_out:    .asciz "out"
+kw_bin:    .asciz "bin"
+kw_vfill:  .asciz "vfill"
+kw_vset:   .asciz "vset"
+kw_vadd:   .asciz "vadd"
+kw_vmul:   .asciz "vmul"
+kw_vrelu:  .asciz "vrelu"
+kw_vdot:   .asciz "vdot"
+kw_vout:   .asciz "vout"
+kw_xor:    .asciz "xor"
+kw_popcnt: .asciz "popcnt"
+kw_hlt:    .asciz "hlt"
+
+.align 3
+bin_hdr_len: .quad (bin_hdr_end - bin_hdr)
+bin_hdr: .ascii "=== Compiled 32-bit Binary (saved to out.bin) ===\n"
+bin_hdr_end:
+
+.align 3
+run_hdr_len: .quad (run_hdr_end - run_hdr)
+run_hdr: .ascii "=== Executing Binary (NEON SIMD Enabled) ===\n"
+run_hdr_end:

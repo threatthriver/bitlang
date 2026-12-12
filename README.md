@@ -14,17 +14,35 @@
   - `vout` — Print 4-lane vector
 - **1-Bit Binary Neural Network Ops:** `xor` (`eor`) and hardware NEON `popcnt` (`cnt.8b` + `addv`).
 
+## Project Structure
+
+```text
+bitlang/
+├── Makefile             # Build, test, and clean targets
+├── README.md
+├── LICENSE
+├── src/
+│   ├── defs.inc         # Shared syscall numbers, opcodes & constants
+│   ├── main.s           # Entry point, file I/O & shared buffers
+│   ├── compiler.s       # Two-pass assembler & 32-bit binary emitter
+│   ├── vm.s             # 32-bit binary VM with ARM64 NEON SIMD execution
+│   └── utils.s          # String, parsing, label lookup & print helpers
+└── examples/
+    ├── demo.bit         # Fibonacci sequence example
+    └── ai_demo.bit      # NEON ReLU, dot product & 1-bit Binary NN demo
+```
+
 ## Quick Start (macOS Apple Silicon)
 
 ```bash
-# Assemble & link the compiler
-clang -arch arm64 -o bitc bitc.s
+# Build bitc
+make
 
-# Run the Fibonacci demo
-./bitc demo.bit
+# Run both Fibonacci and AI/NEON SIMD examples
+make test
 
-# Run the AI / NEON SIMD demo
-./bitc ai_demo.bit
+# Or run a single program
+./bitc examples/ai_demo.bit
 ```
 
 ## Instruction Set Reference
