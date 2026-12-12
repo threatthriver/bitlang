@@ -1,0 +1,31 @@
+// ai_demo.bit - AI & NEON SIMD Demo in BitLang v2
+
+// 1. Load 4D input activation vector v0 = [10, -4, 7, -9]
+vset v0 0 10
+vset v0 1 -4
+vset v0 2 7
+vset v0 3 -9
+vout v0
+
+// 2. Hardware NEON ReLU activation: v0 = max(v0, 0) -> [10, 0, 7, 0]
+vrelu v0
+vout v0
+
+// 3. Load 4D weight vector v1 = [2, 5, 3, 1]
+vset v1 0 2
+vset v1 1 5
+vset v1 2 3
+vset v1 3 1
+
+// 4. Hardware NEON Dot Product: r0 = dot(v0, v1) -> 41
+vdot r0 v0 v1
+out r0
+
+// 5. 1-Bit Binary Neural Network: Hamming distance via XOR + NEON popcnt
+set r1 170
+set r2 204
+xor r1 r2
+popcnt r3 r1
+out r3
+
+hlt

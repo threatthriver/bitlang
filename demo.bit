@@ -1,0 +1,19 @@
+// demo.bit - Fibonacci sequence in BitLang!
+// Computes the first 8 Fibonacci numbers, printing decimal & 32-bit binary
+
+set r0 0
+set r1 1
+set r2 8
+
+fib_loop:
+    out r0
+    mov r3 r0
+    add r3 r1
+    mov r0 r1
+    mov r1 r3
+    sub r2 1
+    jnz r2 fib_loop
+
+// Also print the final Fibonacci number in 32-bit binary!
+bin r0
+hlt

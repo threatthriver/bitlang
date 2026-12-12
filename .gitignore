@@ -1,0 +1,4 @@
+bitc
+out.bin
+*.o
+.DS_Store

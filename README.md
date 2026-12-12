@@ -1,0 +1,56 @@
+# BitLang
+
+**BitLang** is a minimal programming language whose **two-pass compiler and binary VM are written 100% in ARM64 (Apple Silicon / macOS) assembly**. It compiles `.bit` source files directly into **32-bit binary instructions** (`out.bin`) and executes them using **ARM64 NEON SIMD** hardware acceleration.
+
+## Features
+- **Zero-dependency ARM64 Assembly compiler & VM** (`bitc.s`) using raw macOS BSD syscalls.
+- **32-bit fixed-width binary ISA:** `[31:24] opcode | [23:16] dst | [15:0] operand`.
+- **Scalar & Control Flow:** `r0`–`r7` (64-bit signed registers), `set`, `mov`, `add`, `sub`, `mul`, `jmp`, `jnz`, `out`, `bin`, `hlt`.
+- **AI & NEON SIMD Acceleration:** `v0`–`v3` (128-bit NEON vector registers, 4× 32-bit signed lanes):
+  - `vfill` / `vset` — Load or broadcast tensor lanes
+  - `vadd` / `vmul` — 4-lane parallel NEON arithmetic
+  - `vrelu` — Hardware ReLU activation (`smax.4s`)
+  - `vdot` — Hardware 4-lane dot product (`mul.4s` + `addv`)
+  - `vout` — Print 4-lane vector
+- **1-Bit Binary Neural Network Ops:** `xor` (`eor`) and hardware NEON `popcnt` (`cnt.8b` + `addv`).
+
+## Quick Start (macOS Apple Silicon)
+
+```bash
+# Assemble & link the compiler
+clang -arch arm64 -o bitc bitc.s
+
+# Run the Fibonacci demo
+./bitc demo.bit
+
+# Run the AI / NEON SIMD demo
+./bitc ai_demo.bit
+```
+
+## Instruction Set Reference
+
+| Instruction | Example | Description |
+| :--- | :--- | :--- |
+| `set rX imm` | `set r0 42` | Load signed 16-bit immediate into `rX` |
+| `mov rX rY` | `mov r1 r0` | Copy `rY` to `rX` |
+| `add rX rY\|imm` | `add r0 r1` | Add register or immediate to `rX` |
+| `sub rX rY\|imm` | `sub r2 1` | Subtract register or immediate from `rX` |
+| `mul rX rY` | `mul r0 r1` | Multiply `rX` by `rY` |
+| `jmp label` | `jmp loop` | Unconditional jump |
+| `jnz rX label` | `jnz r2 loop` | Jump if `rX != 0` |
+| `out rX` | `out r0` | Print `rX` in signed decimal |
+| `bin rX` | `bin r0` | Print `rX` in 32-bit binary |
+| `vfill vX imm` | `vfill v0 1` | Broadcast `imm` to all 4 lanes of `vX` |
+| `vset vX lane imm` | `vset v0 1 -4` | Set lane `0..3` of `vX` |
+| `vadd vX vY` | `vadd v0 v1` | 4-lane parallel vector addition |
+| `vmul vX vY` | `vmul v0 v1` | 4-lane parallel vector multiplication |
+| `vrelu vX` | `vrelu v0` | Hardware ReLU (`max(vX, 0)`) |
+| `vdot rX vY vZ` | `vdot r0 v0 v1` | Hardware 4-lane dot product into `rX` |
+| `vout vX` | `vout v0` | Print all 4 lanes of `vX` |
+| `xor rX rY` | `xor r1 r2` | Bitwise XOR |
+| `popcnt rX rY` | `popcnt r3 r1` | Hardware bit population count |
+| `hlt` | `hlt` | Halt execution |
+
+## License
+
+MIT License — see [LICENSE](LICENSE).
