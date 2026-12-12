@@ -22,6 +22,10 @@
 .equ OP_JNZ,     0x09
 .equ OP_OUT_DEC, 0x0A
 .equ OP_OUT_BIN, 0x0B
+.equ OP_PUSH,    0x0C
+.equ OP_POP,     0x0D
+.equ OP_CALL,    0x0E
+.equ OP_RET,     0x0F
 
 // AI / ARM64 NEON SIMD / Binary NN Opcodes
 .equ OP_VFILL,   0x10

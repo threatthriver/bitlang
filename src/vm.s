@@ -56,6 +56,14 @@ execute_binary:
     b.eq .vm_out_dec
     cmp w24, #OP_OUT_BIN
     b.eq .vm_out_bin
+    cmp w24, #OP_PUSH
+    b.eq .vm_push
+    cmp w24, #OP_POP
+    b.eq .vm_pop
+    cmp w24, #OP_CALL
+    b.eq .vm_call
+    cmp w24, #OP_RET
+    b.eq .vm_ret
     cmp w24, #OP_VFILL
     b.eq .vm_vfill
     cmp w24, #OP_VSET
@@ -143,6 +151,61 @@ execute_binary:
 .vm_out_bin:
     ldr x0, [x20, x25, lsl #3]
     bl print_u32_bin
+    b .vm_loop
+
+.vm_push:
+    and w25, w25, #7
+    adrp x0, vm_sp@PAGE
+    add x0, x0, vm_sp@PAGEOFF
+    ldr x1, [x0]
+    cmp x1, #256
+    b.ge .vm_loop
+    adrp x2, vm_stack@PAGE
+    add x2, x2, vm_stack@PAGEOFF
+    ldr x3, [x20, x25, lsl #3]
+    str x3, [x2, x1, lsl #3]
+    add x1, x1, #1
+    str x1, [x0]
+    b .vm_loop
+
+.vm_pop:
+    and w25, w25, #7
+    adrp x0, vm_sp@PAGE
+    add x0, x0, vm_sp@PAGEOFF
+    ldr x1, [x0]
+    cbz x1, .vm_loop
+    sub x1, x1, #1
+    str x1, [x0]
+    adrp x2, vm_stack@PAGE
+    add x2, x2, vm_stack@PAGEOFF
+    ldr x3, [x2, x1, lsl #3]
+    str x3, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_call:
+    adrp x0, vm_sp@PAGE
+    add x0, x0, vm_sp@PAGEOFF
+    ldr x1, [x0]
+    cmp x1, #256
+    b.ge .vm_loop
+    adrp x2, vm_stack@PAGE
+    add x2, x2, vm_stack@PAGEOFF
+    str x22, [x2, x1, lsl #3]       // push return pc
+    add x1, x1, #1
+    str x1, [x0]
+    uxtw x22, w26                   // jump to target pc
+    b .vm_loop
+
+.vm_ret:
+    adrp x0, vm_sp@PAGE
+    add x0, x0, vm_sp@PAGEOFF
+    ldr x1, [x0]
+    cbz x1, .vm_done
+    sub x1, x1, #1
+    str x1, [x0]
+    adrp x2, vm_stack@PAGE
+    add x2, x2, vm_stack@PAGEOFF
+    ldr x22, [x2, x1, lsl #3]       // pop return pc
     b .vm_loop
 
 .vm_vfill:

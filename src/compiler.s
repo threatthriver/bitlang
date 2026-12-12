@@ -212,6 +212,34 @@ pass2_compile:
 
     adrp x0, tok1@PAGE
     add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_push@PAGE
+    add x1, x1, kw_push@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_push
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_pop@PAGE
+    add x1, x1, kw_pop@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_pop
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_call@PAGE
+    add x1, x1, kw_call@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_call
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_ret@PAGE
+    add x1, x1, kw_ret@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_ret
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
     adrp x1, kw_vfill@PAGE
     add x1, x1, kw_vfill@PAGEOFF
     bl str_eq
@@ -412,6 +440,43 @@ pass2_compile:
     bl parse_reg
     mov x1, x0
     mov x0, #OP_OUT_BIN
+    mov x2, #0
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_push:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x1, x0
+    mov x0, #OP_PUSH
+    mov x2, #0
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_pop:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x1, x0
+    mov x0, #OP_POP
+    mov x2, #0
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_call:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl find_label
+    mov x2, x0
+    mov x0, #OP_CALL
+    mov x1, #0
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_ret:
+    mov x0, #OP_RET
+    mov x1, #0
     mov x2, #0
     bl emit_word
     b .p2_skip_nl
@@ -664,6 +729,10 @@ kw_jmp:    .asciz "jmp"
 kw_jnz:    .asciz "jnz"
 kw_out:    .asciz "out"
 kw_bin:    .asciz "bin"
+kw_push:   .asciz "push"
+kw_pop:    .asciz "pop"
+kw_call:   .asciz "call"
+kw_ret:    .asciz "ret"
 kw_vfill:  .asciz "vfill"
 kw_vset:   .asciz "vset"
 kw_vadd:   .asciz "vadd"

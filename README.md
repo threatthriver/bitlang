@@ -25,24 +25,31 @@ bitlang/
 │   ├── defs.inc         # Shared syscall numbers, opcodes & constants
 │   ├── main.s           # Entry point, file I/O & shared buffers
 │   ├── compiler.s       # Two-pass assembler & 32-bit binary emitter
-│   ├── vm.s             # 32-bit binary VM with ARM64 NEON SIMD execution
+│   ├── vm.s             # 32-bit binary VM with ARM64 NEON SIMD & stack
+│   ├── repl.s           # Interactive BitLang REPL
 │   └── utils.s          # String, parsing, label lookup & print helpers
 └── examples/
     ├── demo.bit         # Fibonacci sequence example
+    ├── func_demo.bit    # Stack & subroutine call/ret example
     └── ai_demo.bit      # NEON ReLU, dot product & 1-bit Binary NN demo
 ```
 
 ## Quick Start (macOS Apple Silicon)
 
+You can build directly with `clang -arch arm64 -o bitc src/*.s` (or use `make` as a shorthand):
+
 ```bash
 # Build bitc
-make
+clang -arch arm64 -o bitc src/*.s
 
-# Run both Fibonacci and AI/NEON SIMD examples
-make test
-
-# Or run a single program
+# 1. Compile & run a .bit program (also emits out.bin)
 ./bitc examples/ai_demo.bit
+
+# 2. Execute a pre-compiled 32-bit binary directly
+./bitc -r out.bin
+
+# 3. Launch the interactive REPL
+./bitc
 ```
 
 ## Instruction Set Reference
@@ -58,6 +65,10 @@ make test
 | `jnz rX label` | `jnz r2 loop` | Jump if `rX != 0` |
 | `out rX` | `out r0` | Print `rX` in signed decimal |
 | `bin rX` | `bin r0` | Print `rX` in 32-bit binary |
+| `push rX` | `push r1` | Push `rX` onto the 64-bit VM stack |
+| `pop rX` | `pop r1` | Pop top of stack into `rX` |
+| `call label` | `call fn` | Push return address and jump to `label` |
+| `ret` | `ret` | Return from subroutine |
 | `vfill vX imm` | `vfill v0 1` | Broadcast `imm` to all 4 lanes of `vX` |
 | `vset vX lane imm` | `vset v0 1 -4` | Set lane `0..3` of `vX` |
 | `vadd vX vY` | `vadd v0 v1` | 4-lane parallel vector addition |

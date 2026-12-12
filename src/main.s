@@ -1,4 +1,4 @@
-// main.s - Entry point, file I/O, and shared state for BitLang
+// main.s - Entry point, CLI modes (REPL, binary runner, compiler), and shared state
 
 .include "src/defs.inc"
 
@@ -14,13 +14,29 @@
 .global tok4
 .global vm_regs
 .global vm_vregs
+.global vm_stack
+.global vm_sp
 
 .align 2
 _main:
-    cmp x0, #2
-    b.lt usage_error
+    mov x19, x0                     // argc
+    mov x20, x1                     // argv
 
-    ldr x19, [x1, #8]               // argv[1]
+    // argc == 1 -> launch interactive REPL
+    cmp x19, #1
+    b.eq launch_repl
+
+    // argc >= 3 -> check if argv[1] == "-r" (run precompiled .bin)
+    cmp x19, #3
+    b.lt compile_and_run
+    ldr x0, [x20, #8]               // argv[1]
+    adrp x1, flag_run@PAGE
+    add x1, x1, flag_run@PAGEOFF
+    bl str_eq
+    cbnz x0, run_binary_mode
+
+compile_and_run:
+    ldr x19, [x20, #8]              // argv[1] = .bit file
 
     mov x0, x19
     mov x1, #O_RDONLY
@@ -28,9 +44,9 @@ _main:
     mov x16, #SYS_OPEN
     svc #0x80
     b.cs file_error
-    mov x20, x0
+    mov x21, x0
 
-    mov x0, x20
+    mov x0, x21
     adrp x1, src_buf@PAGE
     add x1, x1, src_buf@PAGEOFF
     mov x2, #8191
@@ -41,7 +57,7 @@ _main:
     add x1, x1, src_buf@PAGEOFF
     strb wzr, [x1, x0]
 
-    mov x0, x20
+    mov x0, x21
     mov x16, #SYS_CLOSE
     svc #0x80
 
@@ -55,16 +71,42 @@ _main:
     mov x16, #SYS_EXIT
     svc #0x80
 
-usage_error:
-    mov x0, #1
-    adrp x1, usage_msg@PAGE
-    add x1, x1, usage_msg@PAGEOFF
-    adrp x2, usage_msg_len@PAGE
-    add x2, x2, usage_msg_len@PAGEOFF
-    ldr x2, [x2]
-    mov x16, #SYS_WRITE
+run_binary_mode:
+    ldr x19, [x20, #16]             // argv[2] = .bin file
+    mov x0, x19
+    mov x1, #O_RDONLY
+    mov x2, #0
+    mov x16, #SYS_OPEN
     svc #0x80
-    mov x0, #1
+    b.cs file_error
+    mov x21, x0
+
+    mov x0, x21
+    adrp x1, code_buf@PAGE
+    add x1, x1, code_buf@PAGEOFF
+    mov x2, #(MAX_INSNS * 4)
+    mov x16, #SYS_READ
+    svc #0x80
+    b.cs file_error
+    lsr x22, x0, #2                 // insn_count = bytes_read / 4
+
+    mov x0, x21
+    mov x16, #SYS_CLOSE
+    svc #0x80
+
+    adrp x0, insn_count@PAGE
+    add x0, x0, insn_count@PAGEOFF
+    str x22, [x0]
+
+    bl execute_binary
+
+    mov x0, #0
+    mov x16, #SYS_EXIT
+    svc #0x80
+
+launch_repl:
+    bl repl_loop
+    mov x0, #0
     mov x16, #SYS_EXIT
     svc #0x80
 
@@ -82,10 +124,7 @@ file_error:
     svc #0x80
 
 .section __DATA,__data
-.align 3
-usage_msg_len: .quad (usage_msg_end - usage_msg)
-usage_msg: .ascii "Usage: ./bitc <program.bit>\n"
-usage_msg_end:
+flag_run: .asciz "-r"
 
 .align 3
 err_msg_len: .quad (err_msg_end - err_msg)
@@ -96,9 +135,11 @@ err_msg_end:
 .align 4
 vm_vregs:    .space 64              // v0..v3 (4 * 16 bytes)
 .align 3
+vm_sp:       .space 8               // stack pointer index (0..255)
 label_count: .space 8
 insn_count:  .space 8
 vm_regs:     .space 64              // r0..r7
+vm_stack:    .space 2048            // 256 x 64-bit stack slots
 labels_tbl:  .space (MAX_LABELS * 32)
 code_buf:    .space (MAX_INSNS * 4)
 src_buf:     .space 8192

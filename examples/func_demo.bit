@@ -1,0 +1,16 @@
+// func_demo.bit - Stack & Subroutines (push, pop, call, ret) in BitLang
+
+set r0 6
+call square_and_double
+out r0
+hlt
+
+// Computes (r0 * r0) * 2 using the stack to preserve r1
+square_and_double:
+    push r1
+    mov r1 r0
+    mul r0 r1
+    set r1 2
+    mul r0 r1
+    pop r1
+    ret
