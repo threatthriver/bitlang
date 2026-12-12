@@ -1,6 +1,6 @@
 CC = clang
 ASFLAGS = -arch arm64
-SRCS = src/main.s src/compiler.s src/vm.s src/utils.s src/repl.s
+SRCS = src/main.s src/compiler.s src/hl.s src/vm.s src/utils.s src/repl.s
 TARGET = bitc
 
 all: $(TARGET)

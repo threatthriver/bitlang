@@ -38,6 +38,18 @@
 .equ OP_XOR_REG, 0x17
 .equ OP_POPCNT,  0x18
 
+// High-Level Variable & Comparison Opcodes
+.equ OP_LOAD_VAR,  0x1A
+.equ OP_STORE_VAR, 0x1B
+.equ OP_JFALSE,    0x1C
+.equ OP_CMP_LT,    0x1D
+.equ OP_CMP_LE,    0x1E
+.equ OP_CMP_GT,    0x1F
+.equ OP_CMP_GE,    0x20
+.equ OP_CMP_EQ,    0x21
+.equ OP_CMP_NE,    0x22
+.equ OP_DIV_REG,   0x23
+
 .equ OP_HLT,     0xFF
 
 .equ MAX_INSNS,  256

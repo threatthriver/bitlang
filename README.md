@@ -25,13 +25,43 @@ bitlang/
 │   ├── defs.inc         # Shared syscall numbers, opcodes & constants
 │   ├── main.s           # Entry point, file I/O & shared buffers
 │   ├── compiler.s       # Two-pass assembler & 32-bit binary emitter
+│   ├── hl.s             # High-level compiler (let, fn, if, while, vec, relu, dot, print)
 │   ├── vm.s             # 32-bit binary VM with ARM64 NEON SIMD & stack
 │   ├── repl.s           # Interactive BitLang REPL
 │   └── utils.s          # String, parsing, label lookup & print helpers
 └── examples/
-    ├── demo.bit         # Fibonacci sequence example
-    ├── func_demo.bit    # Stack & subroutine call/ret example
-    └── ai_demo.bit      # NEON ReLU, dot product & 1-bit Binary NN demo
+    ├── modern.bit       # High-level BitLang v3 demo (fn, while, if, vec, relu, dot)
+    ├── demo.bit         # Low-level Fibonacci sequence example
+    ├── func_demo.bit    # Low-level stack & subroutine call/ret example
+    └── ai_demo.bit      # Low-level NEON ReLU, dot product & 1-bit Binary NN demo
+```
+
+## High-Level Syntax (BitLang v3)
+
+```text
+fn square(n) {
+    return n * n
+}
+
+let x = 6
+print square(x)          // 36
+
+let i = 1
+let sum = 0
+while i <= 5 {
+    sum = sum + i
+    i = i + 1
+}
+if sum == 15 {
+    print sum            // 15
+}
+
+vec inputs = [10, -4, 7, -9]
+vec weights = [2, 5, 3, 1]
+relu inputs
+print inputs             // [10, 0, 7, 0]
+let score = dot(inputs, weights)
+print score              // 41
 ```
 
 ## Quick Start (macOS Apple Silicon)

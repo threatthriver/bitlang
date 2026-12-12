@@ -132,6 +132,13 @@ pass2_compile:
     cmp w3, #':'
     b.eq .p2_skip_nl
 
+    // Try high-level BitLang syntax first (let, fn, if, while, vec, relu, print, etc.)
+    mov x0, x19
+    adrp x1, tok1@PAGE
+    add x1, x1, tok1@PAGEOFF
+    bl try_compile_hl
+    cbnz x0, .p2_skip_nl
+
     mov x0, x19
     bl skip_spaces
     adrp x1, tok2@PAGE

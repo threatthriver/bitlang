@@ -82,6 +82,26 @@ execute_binary:
     b.eq .vm_xor_reg
     cmp w24, #OP_POPCNT
     b.eq .vm_popcnt
+    cmp w24, #OP_LOAD_VAR
+    b.eq .vm_load_var
+    cmp w24, #OP_STORE_VAR
+    b.eq .vm_store_var
+    cmp w24, #OP_JFALSE
+    b.eq .vm_jfalse
+    cmp w24, #OP_CMP_LT
+    b.eq .vm_cmp_lt
+    cmp w24, #OP_CMP_LE
+    b.eq .vm_cmp_le
+    cmp w24, #OP_CMP_GT
+    b.eq .vm_cmp_gt
+    cmp w24, #OP_CMP_GE
+    b.eq .vm_cmp_ge
+    cmp w24, #OP_CMP_EQ
+    b.eq .vm_cmp_eq
+    cmp w24, #OP_CMP_NE
+    b.eq .vm_cmp_ne
+    cmp w24, #OP_DIV_REG
+    b.eq .vm_div_reg
     b .vm_loop
 
 .vm_set_imm:
@@ -296,6 +316,88 @@ execute_binary:
     umov w1, v0.b[0]
     uxtw x1, w1
     str x1, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_load_var:
+    and w25, w25, #7
+    and w26, w26, #63
+    adrp x0, vm_vars@PAGE
+    add x0, x0, vm_vars@PAGEOFF
+    ldr x1, [x0, x26, lsl #3]
+    str x1, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_store_var:
+    and w25, w25, #7
+    and w26, w26, #63
+    ldr x1, [x20, x25, lsl #3]
+    adrp x0, vm_vars@PAGE
+    add x0, x0, vm_vars@PAGEOFF
+    str x1, [x0, x26, lsl #3]
+    b .vm_loop
+
+.vm_jfalse:
+    ldr x0, [x20, #0]
+    cbnz x0, .vm_loop
+    uxtw x22, w26
+    b .vm_loop
+
+.vm_cmp_lt:
+    ldr x0, [x20, #0]
+    ldr x1, [x20, #8]
+    cmp x0, x1
+    cset x0, lt
+    str x0, [x20, #0]
+    b .vm_loop
+
+.vm_cmp_le:
+    ldr x0, [x20, #0]
+    ldr x1, [x20, #8]
+    cmp x0, x1
+    cset x0, le
+    str x0, [x20, #0]
+    b .vm_loop
+
+.vm_cmp_gt:
+    ldr x0, [x20, #0]
+    ldr x1, [x20, #8]
+    cmp x0, x1
+    cset x0, gt
+    str x0, [x20, #0]
+    b .vm_loop
+
+.vm_cmp_ge:
+    ldr x0, [x20, #0]
+    ldr x1, [x20, #8]
+    cmp x0, x1
+    cset x0, ge
+    str x0, [x20, #0]
+    b .vm_loop
+
+.vm_cmp_eq:
+    ldr x0, [x20, #0]
+    ldr x1, [x20, #8]
+    cmp x0, x1
+    cset x0, eq
+    str x0, [x20, #0]
+    b .vm_loop
+
+.vm_cmp_ne:
+    ldr x0, [x20, #0]
+    ldr x1, [x20, #8]
+    cmp x0, x1
+    cset x0, ne
+    str x0, [x20, #0]
+    b .vm_loop
+
+.vm_div_reg:
+    and w25, w25, #7
+    and w26, w26, #7
+    ldr x0, [x20, x25, lsl #3]
+    ldr x1, [x20, x26, lsl #3]
+    cbz x1, .vm_loop
+    sdiv x0, x0, x1
+    str x0, [x20, x25, lsl #3]
     b .vm_loop
 
 .vm_done:

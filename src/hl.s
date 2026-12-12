@@ -1,0 +1,990 @@
+// hl.s - High-Level BitLang Compiler (let, fn, if, while, vec, relu, dot, print)
+// Written 100% in ARM64 Assembly. Emits 32-bit binary instructions into code_buf.
+
+.include "src/defs.inc"
+
+.global try_compile_hl
+.global emit_word_ext
+
+.align 2
+
+// try_compile_hl(x0 = cursor_after_tok1, x1 = tok1) -> x0 = 1 if handled, 0 if not
+// Uses x20 as insn_count (callee-saved/shared with compiler.s!)
+try_compile_hl:
+    stp x29, x30, [sp, #-48]!
+    mov x29, sp
+    stp x19, x21, [sp, #16]
+    stp x22, x23, [sp, #32]
+
+    mov x19, x0                     // cursor after tok1
+    mov x21, x1                     // tok1
+
+    // Check "}"
+    mov x0, x21
+    adrp x1, hl_rbrace@PAGE
+    add x1, x1, hl_rbrace@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_close_brace
+
+    // Check "let"
+    mov x0, x21
+    adrp x1, hl_let@PAGE
+    add x1, x1, hl_let@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_let
+
+    // Check "vec"
+    mov x0, x21
+    adrp x1, hl_vec@PAGE
+    add x1, x1, hl_vec@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vec
+
+    // Check "relu"
+    mov x0, x21
+    adrp x1, hl_relu@PAGE
+    add x1, x1, hl_relu@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_relu
+
+    // Check "print"
+    mov x0, x21
+    adrp x1, hl_print@PAGE
+    add x1, x1, hl_print@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_print
+
+    // Check "if"
+    mov x0, x21
+    adrp x1, hl_if@PAGE
+    add x1, x1, hl_if@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_if
+
+    // Check "while"
+    mov x0, x21
+    adrp x1, hl_while@PAGE
+    add x1, x1, hl_while@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_while
+
+    // Check "fn"
+    mov x0, x21
+    adrp x1, hl_fn@PAGE
+    add x1, x1, hl_fn@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_fn
+
+    // Check "return"
+    mov x0, x21
+    adrp x1, hl_return@PAGE
+    add x1, x1, hl_return@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_return
+
+    // Check "<var> = <expr>" (if next non-space char is '=')
+    mov x0, x19
+    bl skip_spaces
+    ldrb w2, [x0]
+    cmp w2, #'='
+    b.eq .hl_do_assign
+
+    // Not a high-level statement
+    mov x0, #0
+    b .hl_ret
+
+// -----------------------------------------------------------------------------
+// let <name> = <expr>
+// -----------------------------------------------------------------------------
+.hl_do_let:
+    mov x0, x19
+    bl skip_spaces
+    adrp x1, hl_name@PAGE
+    add x1, x1, hl_name@PAGEOFF
+    bl read_ident
+    bl skip_spaces
+    ldrb w2, [x0]
+    cmp w2, #'='
+    b.ne .hl_handled
+    add x0, x0, #1                  // skip '='
+    bl compile_expr                 // result in r0
+    adrp x0, hl_name@PAGE
+    add x0, x0, hl_name@PAGEOFF
+    bl get_or_alloc_var
+    mov x2, x0
+    mov x0, #OP_STORE_VAR
+    mov x1, #0                      // r0
+    bl emit_word_hl
+    b .hl_handled
+
+// -----------------------------------------------------------------------------
+// <var> = <expr>
+// -----------------------------------------------------------------------------
+.hl_do_assign:
+    add x0, x0, #1                  // skip '='
+    bl compile_expr                 // result in r0
+    mov x0, x21                     // tok1 is var name
+    bl get_or_alloc_var
+    mov x2, x0
+    mov x0, #OP_STORE_VAR
+    mov x1, #0
+    bl emit_word_hl
+    b .hl_handled
+
+// -----------------------------------------------------------------------------
+// vec <name> = [a, b, c, d]
+// -----------------------------------------------------------------------------
+.hl_do_vec:
+    mov x0, x19
+    bl skip_spaces
+    adrp x1, hl_name@PAGE
+    add x1, x1, hl_name@PAGEOFF
+    bl read_ident
+    mov x19, x0
+
+    adrp x0, hl_name@PAGE
+    add x0, x0, hl_name@PAGEOFF
+    bl get_or_alloc_vvar
+    mov x22, x0                     // x22 = vreg (0..3)
+
+    // Advance to '['
+.vec_find_br:
+    ldrb w1, [x19]
+    cbz w1, .hl_handled
+    cmp w1, #'['
+    b.eq .vec_parse_lanes
+    add x19, x19, #1
+    b .vec_find_br
+
+.vec_parse_lanes:
+    add x19, x19, #1                // skip '['
+    mov x23, #0                     // lane 0..3
+.vec_lane_loop:
+    cmp x23, #4
+    b.ge .hl_handled
+    mov x0, x19
+    bl skip_seps
+    mov x19, x0
+    bl parse_int_adv                // x0 = val, x1 = new cursor
+    mov x19, x1
+    mov x2, x0                      // imm16
+    lsl x1, x22, #2
+    orr x1, x1, x23                 // (vreg << 2) | lane
+    mov x0, #OP_VSET
+    bl emit_word_hl
+    add x23, x23, #1
+    b .vec_lane_loop
+
+// -----------------------------------------------------------------------------
+// relu <vname>
+// -----------------------------------------------------------------------------
+.hl_do_relu:
+    mov x0, x19
+    bl skip_spaces
+    adrp x1, hl_name@PAGE
+    add x1, x1, hl_name@PAGEOFF
+    bl read_ident
+    adrp x0, hl_name@PAGE
+    add x0, x0, hl_name@PAGEOFF
+    bl find_vvar
+    cmp x0, #0
+    b.lt .hl_handled
+    mov x1, x0
+    mov x0, #OP_VRELU
+    mov x2, #0
+    bl emit_word_hl
+    b .hl_handled
+
+// -----------------------------------------------------------------------------
+// print <vname | expr>
+// -----------------------------------------------------------------------------
+.hl_do_print:
+    mov x0, x19
+    bl skip_spaces
+    mov x22, x0
+    adrp x1, hl_name@PAGE
+    add x1, x1, hl_name@PAGEOFF
+    bl read_ident
+    // Check if it's a vector variable (and rest of line is empty)
+    bl skip_spaces
+    ldrb w2, [x0]
+    cmp w2, #'\n'
+    b.eq .pr_chk_vec
+    cbnz w2, .pr_scalar
+.pr_chk_vec:
+    adrp x0, hl_name@PAGE
+    add x0, x0, hl_name@PAGEOFF
+    bl find_vvar
+    cmp x0, #0
+    b.lt .pr_scalar
+    mov x1, x0
+    mov x0, #OP_VOUT
+    mov x2, #0
+    bl emit_word_hl
+    b .hl_handled
+.pr_scalar:
+    mov x0, x22
+    bl compile_expr
+    mov x0, #OP_OUT_DEC
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .hl_handled
+
+// -----------------------------------------------------------------------------
+// if <cond> {
+// -----------------------------------------------------------------------------
+.hl_do_if:
+    mov x0, x19
+    bl compile_cond
+    mov x22, x20                    // patch_pc
+    mov x0, #OP_JFALSE
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    mov x0, #1                      // type = IF
+    mov x1, x22
+    mov x2, #0
+    bl push_ctrl
+    b .hl_handled
+
+// -----------------------------------------------------------------------------
+// while <cond> {
+// -----------------------------------------------------------------------------
+.hl_do_while:
+    mov x22, x20                    // loop_start_pc
+    mov x0, x19
+    bl compile_cond
+    mov x23, x20                    // patch_pc
+    mov x0, #OP_JFALSE
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    mov x0, #2                      // type = WHILE
+    mov x1, x22
+    mov x2, x23
+    bl push_ctrl
+    b .hl_handled
+
+// -----------------------------------------------------------------------------
+// fn <name>(<param>) {
+// -----------------------------------------------------------------------------
+.hl_do_fn:
+    mov x22, x20                    // skip_pc
+    mov x0, #OP_JMP
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+
+    // Read function name
+    mov x0, x19
+    bl skip_spaces
+    adrp x1, hl_name@PAGE
+    add x1, x1, hl_name@PAGEOFF
+    bl read_ident
+    mov x19, x0
+
+    // Record function in labels_tbl at current x20
+    adrp x0, hl_name@PAGE
+    add x0, x0, hl_name@PAGEOFF
+    mov x1, x20
+    bl register_label
+
+    // Check for optional (param)
+.fn_find_lp:
+    ldrb w1, [x19]
+    cbz w1, .fn_push
+    cmp w1, #'('
+    b.eq .fn_read_param
+    cmp w1, #'{'
+    b.eq .fn_push
+    add x19, x19, #1
+    b .fn_find_lp
+.fn_read_param:
+    add x19, x19, #1
+    mov x0, x19
+    bl skip_spaces
+    adrp x1, hl_name@PAGE
+    add x1, x1, hl_name@PAGEOFF
+    bl read_ident
+    adrp x0, hl_name@PAGE
+    add x0, x0, hl_name@PAGEOFF
+    ldrb w1, [x0]
+    cbz w1, .fn_push
+    bl get_or_alloc_var
+    mov x2, x0
+    mov x0, #OP_STORE_VAR
+    mov x1, #0                      // arg passed in r0
+    bl emit_word_hl
+.fn_push:
+    mov x0, #3                      // type = FN
+    mov x1, x22                     // skip_pc
+    mov x2, #0
+    bl push_ctrl
+    b .hl_handled
+
+// -----------------------------------------------------------------------------
+// return <expr>
+// -----------------------------------------------------------------------------
+.hl_do_return:
+    mov x0, x19
+    bl compile_expr
+    mov x0, #OP_RET
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .hl_handled
+
+// -----------------------------------------------------------------------------
+// } (close block)
+// -----------------------------------------------------------------------------
+.hl_close_brace:
+    bl pop_ctrl                     // x0=type, x1=addr1, x2=addr2
+    cmp x0, #1
+    b.eq .cb_if
+    cmp x0, #2
+    b.eq .cb_while
+    cmp x0, #3
+    b.eq .cb_fn
+    b .hl_handled
+.cb_if:
+    mov x0, x1
+    mov x1, x20
+    bl patch_jump
+    b .hl_handled
+.cb_while:
+    mov x22, x2                     // save patch_pc
+    mov x2, x1                      // loop_start_pc
+    mov x0, #OP_JMP
+    mov x1, #0
+    bl emit_word_hl
+    mov x0, x22
+    mov x1, x20
+    bl patch_jump
+    b .hl_handled
+.cb_fn:
+    mov x22, x1                     // skip_pc
+    mov x0, #OP_RET
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    mov x0, x22
+    mov x1, x20
+    bl patch_jump
+    b .hl_handled
+
+.hl_handled:
+    mov x0, #1
+.hl_ret:
+    ldp x22, x23, [sp, #32]
+    ldp x19, x21, [sp, #16]
+    ldp x29, x30, [sp], #48
+    ret
+
+// =============================================================================
+// Expression & Condition Compilers
+// =============================================================================
+// compile_expr(x0 = ptr) -> emits instructions leaving result in r0
+compile_expr:
+    stp x29, x30, [sp, #-48]!
+    mov x29, sp
+    stp x19, x21, [sp, #16]
+    stp x22, x23, [sp, #32]
+
+    bl skip_spaces
+    mov x19, x0
+
+    // Check dot(a, b)
+    mov x0, x19
+    adrp x1, hl_dot_prefix@PAGE
+    add x1, x1, hl_dot_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_dot
+
+    // Parse first atom into hl_atom1
+    mov x0, x19
+    adrp x1, hl_atom1@PAGE
+    add x1, x1, hl_atom1@PAGEOFF
+    bl read_atom
+    mov x19, x0
+    bl skip_spaces
+    mov x19, x0
+
+    // Check if followed by '(' -> function call: name(arg)
+    ldrb w1, [x19]
+    cmp w1, #'('
+    b.eq .ce_call
+
+    // Emit load of atom1 into r0
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    mov x1, #0
+    bl emit_load_atom
+
+    // Check if followed by binary operator (+, -, *, /)
+    ldrb w21, [x19]
+    cmp w21, #'+'
+    b.eq .ce_binop
+    cmp w21, #'-'
+    b.eq .ce_binop
+    cmp w21, #'*'
+    b.eq .ce_binop
+    cmp w21, #'/'
+    b.eq .ce_binop
+    b .ce_done
+
+.ce_binop:
+    add x0, x19, #1
+    bl skip_spaces
+    adrp x1, hl_atom2@PAGE
+    add x1, x1, hl_atom2@PAGEOFF
+    bl read_atom
+    adrp x0, hl_atom2@PAGE
+    add x0, x0, hl_atom2@PAGEOFF
+    mov x1, #1                      // r1
+    bl emit_load_atom
+
+    cmp w21, #'+'
+    b.eq .ce_add
+    cmp w21, #'-'
+    b.eq .ce_sub
+    cmp w21, #'*'
+    b.eq .ce_mul
+    mov x0, #OP_DIV_REG
+    b .ce_emit_op
+.ce_add:
+    mov x0, #OP_ADD_REG
+    b .ce_emit_op
+.ce_sub:
+    mov x0, #OP_SUB_REG
+    b .ce_emit_op
+.ce_mul:
+    mov x0, #OP_MUL_REG
+.ce_emit_op:
+    mov x1, #0
+    mov x2, #1
+    bl emit_word_hl
+    b .ce_done
+
+.ce_call:
+    add x0, x19, #1                 // skip '('
+    bl skip_spaces
+    adrp x1, hl_atom2@PAGE
+    add x1, x1, hl_atom2@PAGEOFF
+    bl read_atom
+    adrp x0, hl_atom2@PAGE
+    add x0, x0, hl_atom2@PAGEOFF
+    ldrb w1, [x0]
+    cbz w1, .ce_call_emit
+    mov x1, #0                      // arg into r0
+    bl emit_load_atom
+.ce_call_emit:
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    bl find_label
+    mov x2, x0
+    mov x0, #OP_CALL
+    mov x1, #0
+    bl emit_word_hl
+    b .ce_done
+
+.ce_dot:
+    add x0, x19, #4                 // skip "dot("
+    bl skip_seps
+    adrp x1, hl_atom1@PAGE
+    add x1, x1, hl_atom1@PAGEOFF
+    bl read_ident
+    bl skip_seps
+    adrp x1, hl_atom2@PAGE
+    add x1, x1, hl_atom2@PAGEOFF
+    bl read_ident
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    bl find_vvar
+    mov x21, x0
+    adrp x0, hl_atom2@PAGE
+    add x0, x0, hl_atom2@PAGEOFF
+    bl find_vvar
+    lsl x21, x21, #4
+    orr x2, x21, x0
+    mov x0, #OP_VDOT
+    mov x1, #0                      // r0
+    bl emit_word_hl
+
+.ce_done:
+    ldp x22, x23, [sp, #32]
+    ldp x19, x21, [sp, #16]
+    ldp x29, x30, [sp], #48
+    ret
+
+// compile_cond(x0 = ptr) -> emits comparison leaving 0/1 in r0
+compile_cond:
+    stp x29, x30, [sp, #-32]!
+    mov x29, sp
+    str x19, [sp, #16]
+
+    bl skip_spaces
+    adrp x1, hl_atom1@PAGE
+    add x1, x1, hl_atom1@PAGEOFF
+    bl read_atom
+    bl skip_spaces
+    mov x19, x0
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    mov x1, #0
+    bl emit_load_atom
+
+    // Parse comparison operator
+    ldrb w1, [x19]
+    ldrb w2, [x19, #1]
+    cmp w1, #'<'
+    b.eq .cc_lt
+    cmp w1, #'>'
+    b.eq .cc_gt
+    cmp w1, #'='
+    b.eq .cc_eq
+    cmp w1, #'!'
+    b.eq .cc_ne
+    mov x21, #OP_CMP_NE
+    b .cc_rhs
+.cc_lt:
+    cmp w2, #'='
+    b.eq .cc_le
+    mov x21, #OP_CMP_LT
+    add x19, x19, #1
+    b .cc_rhs
+.cc_le:
+    mov x21, #OP_CMP_LE
+    add x19, x19, #2
+    b .cc_rhs
+.cc_gt:
+    cmp w2, #'='
+    b.eq .cc_ge
+    mov x21, #OP_CMP_GT
+    add x19, x19, #1
+    b .cc_rhs
+.cc_ge:
+    mov x21, #OP_CMP_GE
+    add x19, x19, #2
+    b .cc_rhs
+.cc_eq:
+    mov x21, #OP_CMP_EQ
+    add x19, x19, #2
+    b .cc_rhs
+.cc_ne:
+    mov x21, #OP_CMP_NE
+    add x19, x19, #2
+
+.cc_rhs:
+    mov x0, x19
+    bl skip_spaces
+    adrp x1, hl_atom2@PAGE
+    add x1, x1, hl_atom2@PAGEOFF
+    bl read_atom
+    adrp x0, hl_atom2@PAGE
+    add x0, x0, hl_atom2@PAGEOFF
+    mov x1, #1
+    bl emit_load_atom
+
+    mov x0, x21
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+
+    ldr x19, [sp, #16]
+    ldp x29, x30, [sp], #32
+    ret
+
+// emit_load_atom(x0 = atom_str, x1 = dst_reg)
+emit_load_atom:
+    stp x29, x30, [sp, #-32]!
+    mov x29, sp
+    stp x19, x21, [sp, #16]
+    mov x19, x0
+    mov x21, x1
+
+    ldrb w2, [x19]
+    cmp w2, #'-'
+    b.eq .ela_num
+    cmp w2, #'0'
+    b.lt .ela_var
+    cmp w2, #'9'
+    b.gt .ela_var
+.ela_num:
+    mov x0, x19
+    bl parse_int
+    mov x2, x0
+    mov x0, #OP_SET_IMM
+    mov x1, x21
+    bl emit_word_hl
+    b .ela_done
+.ela_var:
+    mov x0, x19
+    bl get_or_alloc_var
+    mov x2, x0
+    mov x0, #OP_LOAD_VAR
+    mov x1, x21
+    bl emit_word_hl
+.ela_done:
+    ldp x19, x21, [sp, #16]
+    ldp x29, x30, [sp], #32
+    ret
+
+// =============================================================================
+// Symbol Tables & Control-Flow Helpers
+// =============================================================================
+get_or_alloc_var:
+    stp x29, x30, [sp, #-48]!
+    mov x29, sp
+    stp x19, x21, [sp, #16]
+    str x22, [sp, #32]
+    mov x19, x0
+
+    adrp x21, var_count@PAGE
+    add x21, x21, var_count@PAGEOFF
+    ldr x21, [x21]
+    mov x22, #0
+.gav_loop:
+    cmp x22, x21
+    b.ge .gav_alloc
+    mov x4, #32
+    mul x4, x22, x4
+    adrp x5, vars_tbl@PAGE
+    add x5, x5, vars_tbl@PAGEOFF
+    add x5, x5, x4
+    mov x0, x19
+    mov x1, x5
+    bl str_eq
+    cbnz x0, .gav_found
+    add x22, x22, #1
+    b .gav_loop
+.gav_found:
+    mov x0, x22
+    b .gav_ret
+.gav_alloc:
+    cmp x21, #64
+    b.ge .gav_full
+    mov x4, #32
+    mul x4, x21, x4
+    adrp x5, vars_tbl@PAGE
+    add x5, x5, vars_tbl@PAGEOFF
+    add x0, x5, x4
+    mov x1, x19
+    bl str_copy
+    add x2, x21, #1
+    adrp x3, var_count@PAGE
+    add x3, x3, var_count@PAGEOFF
+    str x2, [x3]
+    mov x0, x21
+    b .gav_ret
+.gav_full:
+    mov x0, #0
+.gav_ret:
+    ldr x22, [sp, #32]
+    ldp x19, x21, [sp, #16]
+    ldp x29, x30, [sp], #48
+    ret
+
+get_or_alloc_vvar:
+    stp x29, x30, [sp, #-32]!
+    mov x29, sp
+    str x19, [sp, #16]
+    mov x19, x0
+    bl find_vvar
+    cmp x0, #0
+    b.ge .gavv_ret
+    adrp x1, vvar_count@PAGE
+    add x1, x1, vvar_count@PAGEOFF
+    ldr x2, [x1]
+    cmp x2, #4
+    b.ge .gavv_zero
+    mov x4, #32
+    mul x4, x2, x4
+    adrp x5, vvars_tbl@PAGE
+    add x5, x5, vvars_tbl@PAGEOFF
+    add x0, x5, x4
+    str x2, [sp, #24]
+    mov x1, x19
+    bl str_copy
+    ldr x2, [sp, #24]
+    add x3, x2, #1
+    adrp x1, vvar_count@PAGE
+    add x1, x1, vvar_count@PAGEOFF
+    str x3, [x1]
+    mov x0, x2
+    b .gavv_ret
+.gavv_zero:
+    mov x0, #0
+.gavv_ret:
+    ldr x19, [sp, #16]
+    ldp x29, x30, [sp], #32
+    ret
+
+find_vvar:
+    stp x29, x30, [sp, #-48]!
+    mov x29, sp
+    stp x19, x21, [sp, #16]
+    str x22, [sp, #32]
+    mov x19, x0
+    adrp x21, vvar_count@PAGE
+    add x21, x21, vvar_count@PAGEOFF
+    ldr x21, [x21]
+    mov x22, #0
+.fv_loop:
+    cmp x22, x21
+    b.ge .fv_no
+    mov x4, #32
+    mul x4, x22, x4
+    adrp x5, vvars_tbl@PAGE
+    add x5, x5, vvars_tbl@PAGEOFF
+    add x5, x5, x4
+    mov x0, x19
+    mov x1, x5
+    bl str_eq
+    cbnz x0, .fv_yes
+    add x22, x22, #1
+    b .fv_loop
+.fv_yes:
+    mov x0, x22
+    b .fv_ret
+.fv_no:
+    mov x0, #-1
+.fv_ret:
+    ldr x22, [sp, #32]
+    ldp x19, x21, [sp, #16]
+    ldp x29, x30, [sp], #48
+    ret
+
+register_label:
+    stp x29, x30, [sp, #-32]!
+    mov x29, sp
+    stp x19, x21, [sp, #16]
+    mov x19, x0
+    mov x21, x1
+    adrp x2, label_count@PAGE
+    add x2, x2, label_count@PAGEOFF
+    ldr x3, [x2]
+    cmp x3, #MAX_LABELS
+    b.ge .rl_ret
+    mov x4, #32
+    mul x4, x3, x4
+    adrp x5, labels_tbl@PAGE
+    add x5, x5, labels_tbl@PAGEOFF
+    add x5, x5, x4
+    str x21, [x5, #24]
+    add x3, x3, #1
+    str x3, [x2]
+    mov x0, x5
+    mov x1, x19
+    bl str_copy
+.rl_ret:
+    ldp x19, x21, [sp, #16]
+    ldp x29, x30, [sp], #32
+    ret
+
+push_ctrl:
+    adrp x3, ctrl_sp@PAGE
+    add x3, x3, ctrl_sp@PAGEOFF
+    ldr x4, [x3]
+    cmp x4, #32
+    b.ge .pc_ret
+    mov x5, #24
+    mul x5, x4, x5
+    adrp x6, ctrl_stack@PAGE
+    add x6, x6, ctrl_stack@PAGEOFF
+    add x6, x6, x5
+    str x0, [x6, #0]
+    str x1, [x6, #8]
+    str x2, [x6, #16]
+    add x4, x4, #1
+    str x4, [x3]
+.pc_ret:
+    ret
+
+pop_ctrl:
+    adrp x3, ctrl_sp@PAGE
+    add x3, x3, ctrl_sp@PAGEOFF
+    ldr x4, [x3]
+    cbz x4, .poc_empty
+    sub x4, x4, #1
+    str x4, [x3]
+    mov x5, #24
+    mul x5, x4, x5
+    adrp x6, ctrl_stack@PAGE
+    add x6, x6, ctrl_stack@PAGEOFF
+    add x6, x6, x5
+    ldr x0, [x6, #0]
+    ldr x1, [x6, #8]
+    ldr x2, [x6, #16]
+    ret
+.poc_empty:
+    mov x0, #0
+    mov x1, #0
+    mov x2, #0
+    ret
+
+patch_jump:
+    adrp x2, code_buf@PAGE
+    add x2, x2, code_buf@PAGEOFF
+    ldr w3, [x2, x0, lsl #2]
+    mov w4, #0xffff
+    bic w3, w3, w4
+    and w1, w1, w4
+    orr w3, w3, w1
+    str w3, [x2, x0, lsl #2]
+    ret
+
+emit_word_hl:
+    cmp x20, #MAX_INSNS
+    b.ge .ewh_ret
+    and x0, x0, #0xff
+    and x1, x1, #0xff
+    mov x3, #0xffff
+    and x2, x2, x3
+    lsl x0, x0, #24
+    lsl x1, x1, #16
+    orr x0, x0, x1
+    orr w0, w0, w2
+    adrp x3, code_buf@PAGE
+    add x3, x3, code_buf@PAGEOFF
+    str w0, [x3, x20, lsl #2]
+    add x20, x20, #1
+.ewh_ret:
+    ret
+
+// =============================================================================
+// Token / Atom Readers
+// =============================================================================
+read_ident:
+    ldrb w2, [x0]
+    cmp w2, #'_'
+    b.eq .ri_take
+    cmp w2, #'a'
+    b.lt .ri_chk_upper
+    cmp w2, #'z'
+    b.le .ri_take
+.ri_chk_upper:
+    cmp w2, #'A'
+    b.lt .ri_chk_dig
+    cmp w2, #'Z'
+    b.le .ri_take
+.ri_chk_dig:
+    cmp w2, #'0'
+    b.lt .ri_done
+    cmp w2, #'9'
+    b.gt .ri_done
+.ri_take:
+    strb w2, [x1], #1
+    add x0, x0, #1
+    b read_ident
+.ri_done:
+    strb wzr, [x1]
+    ret
+
+read_atom:
+    ldrb w2, [x0]
+    cmp w2, #'-'
+    b.eq .ra_take
+.ra_loop:
+    ldrb w2, [x0]
+    cmp w2, #'_'
+    b.eq .ra_take
+    cmp w2, #'a'
+    b.lt .ra_up
+    cmp w2, #'z'
+    b.le .ra_take
+.ra_up:
+    cmp w2, #'A'
+    b.lt .ra_dig
+    cmp w2, #'Z'
+    b.le .ra_take
+.ra_dig:
+    cmp w2, #'0'
+    b.lt .ra_done
+    cmp w2, #'9'
+    b.gt .ra_done
+.ra_take:
+    strb w2, [x1], #1
+    add x0, x0, #1
+    b .ra_loop
+.ra_done:
+    strb wzr, [x1]
+    ret
+
+skip_seps:
+    ldrb w1, [x0]
+    cmp w1, #' '
+    b.eq .ssep_inc
+    cmp w1, #','
+    b.eq .ssep_inc
+    cmp w1, #'\t'
+    b.eq .ssep_inc
+    ret
+.ssep_inc:
+    add x0, x0, #1
+    b skip_seps
+
+parse_int_adv:
+    mov x2, #0
+    mov x3, #10
+    mov x4, #0
+    ldrb w5, [x0]
+    cmp w5, #'-'
+    b.ne .pia_loop
+    mov x4, #1
+    add x0, x0, #1
+.pia_loop:
+    ldrb w5, [x0]
+    cmp w5, #'0'
+    b.lt .pia_done
+    cmp w5, #'9'
+    b.gt .pia_done
+    add x0, x0, #1
+    sub w5, w5, #'0'
+    mul x2, x2, x3
+    uxtw x5, w5
+    add x2, x2, x5
+    b .pia_loop
+.pia_done:
+    cbz x4, .pia_ret
+    neg x2, x2
+.pia_ret:
+    mov x1, x0
+    mov x0, x2
+    ret
+
+starts_with_hl:
+    ldrb w2, [x1], #1
+    cbz w2, .swh_yes
+    ldrb w3, [x0], #1
+    cmp w2, w3
+    b.eq starts_with_hl
+    mov x0, #0
+    ret
+.swh_yes:
+    mov x0, #1
+    ret
+
+.section __DATA,__data
+hl_let:        .asciz "let"
+hl_vec:        .asciz "vec"
+hl_relu:       .asciz "relu"
+hl_print:      .asciz "print"
+hl_if:         .asciz "if"
+hl_while:      .asciz "while"
+hl_fn:         .asciz "fn"
+hl_return:     .asciz "return"
+hl_rbrace:     .asciz "}"
+hl_dot_prefix: .asciz "dot("
+
+.section __DATA,__bss
+.align 3
+ctrl_sp:    .space 8
+ctrl_stack: .space (32 * 24)
+vars_tbl:   .space (64 * 32)
+vvars_tbl:  .space (4 * 32)
+hl_name:    .space 64
+hl_atom1:   .space 64
+hl_atom2:   .space 64

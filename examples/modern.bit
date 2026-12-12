@@ -1,0 +1,34 @@
+// modern.bit - High-Level BitLang v3 Demo
+// Easy to write, easy to remember, compiles to 32-bit binary + ARM64 NEON SIMD!
+
+fn square(n) {
+    return n * n
+}
+
+let x = 6
+let sq = square(x)
+print sq
+
+// Sum 1..5 with a clean while loop
+let i = 1
+let sum = 0
+while i <= 5 {
+    sum = sum + i
+    i = i + 1
+}
+print sum
+
+// Conditional check
+if sum == 15 {
+    print 999
+}
+
+// High-level AI / NEON SIMD vectors
+vec inputs = [10, -4, 7, -9]
+vec weights = [2, 5, 3, 1]
+
+relu inputs
+print inputs
+
+let score = dot(inputs, weights)
+print score

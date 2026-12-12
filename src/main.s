@@ -16,6 +16,9 @@
 .global vm_vregs
 .global vm_stack
 .global vm_sp
+.global vm_vars
+.global var_count
+.global vvar_count
 
 .align 2
 _main:
@@ -136,9 +139,12 @@ err_msg_end:
 vm_vregs:    .space 64              // v0..v3 (4 * 16 bytes)
 .align 3
 vm_sp:       .space 8               // stack pointer index (0..255)
+var_count:   .space 8
+vvar_count:  .space 8
 label_count: .space 8
 insn_count:  .space 8
 vm_regs:     .space 64              // r0..r7
+vm_vars:     .space 512             // 64 x 64-bit named variables
 vm_stack:    .space 2048            // 256 x 64-bit stack slots
 labels_tbl:  .space (MAX_LABELS * 32)
 code_buf:    .space (MAX_INSNS * 4)
