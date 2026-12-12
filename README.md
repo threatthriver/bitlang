@@ -1,6 +1,9 @@
 # BitLang
 
-**BitLang** is a minimal programming language whose **two-pass compiler and binary VM are written 100% in ARM64 (Apple Silicon / macOS) assembly**. It compiles `.bit` source files directly into **32-bit binary instructions** (`out.bin`) and executes them using **ARM64 NEON SIMD** hardware acceleration.
+**BitLang** is a minimal, AI-optimized programming language whose **two-pass compiler, high-level parser, interactive REPL, and binary VM are written 100% in ARM64 (Apple Silicon / macOS) assembly**. It compiles `.bit` source files directly into **32-bit binary instructions** (`out.bin`) and executes them using **ARM64 NEON SIMD** hardware acceleration.
+
+- **Documentation Website:** https://threatthriver.github.io/bitlang/ (also available in [docs/index.html](docs/index.html))
+- **Repository:** https://github.com/threatthriver/bitlang
 
 ## Features
 - **Zero-dependency ARM64 Assembly compiler & VM** (`bitc.s`) using raw macOS BSD syscalls.

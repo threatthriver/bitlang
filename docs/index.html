@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BitLang — ARM64 Assembly &amp; NEON SIMD Language</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0b1120; color: #e2e8f0; margin: 0; line-height: 1.65; }
+    header { background: #1e293b; border-bottom: 1px solid #334155; padding: 1rem 2rem; position: sticky; top: 0; z-index: 10; }
+    .nav { max-width: 960px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .brand { font-size: 1.25rem; font-weight: 800; color: #38bdf8; text-decoration: none; }
+    .links a { color: #94a3b8; text-decoration: none; margin-left: 1.25rem; font-size: 0.95rem; font-weight: 500; }
+    .links a:hover { color: #38bdf8; }
+    main { max-width: 960px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+    .hero { background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid #334155; border-radius: 16px; padding: 2.5rem; margin-bottom: 2.5rem; }
+    .hero h1 { margin: 0 0 0.75rem; font-size: 2.25rem; color: #f8fafc; }
+    .hero p { margin: 0 0 1.25rem; color: #cbd5e1; max-width: 680px; }
+    .badge { display: inline-block; background: #0284c7; color: #fff; padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; margin-right: 0.5rem; }
+    h2 { color: #38bdf8; border-bottom: 1px solid #1e293b; padding-bottom: 0.4rem; margin-top: 2.5rem; }
+    h3 { color: #f8fafc; margin-top: 1.5rem; }
+    pre { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 1rem 1.25rem; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9rem; color: #a5f3fc; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #1e293b; padding: 0.15rem 0.4rem; border-radius: 4px; color: #a5f3fc; font-size: 0.9em; }
+    pre code { background: none; padding: 0; }
+    table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; background: #1e293b; border-radius: 10px; overflow: hidden; }
+    th, td { text-align: left; padding: 0.75rem 1rem; border-bottom: 1px solid #334155; font-size: 0.92rem; }
+    th { background: #0f172a; color: #38bdf8; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1.25rem; }
+    .card h4 { margin: 0 0 0.5rem; color: #f8fafc; }
+    .card p { margin: 0; color: #94a3b8; font-size: 0.92rem; }
+    footer { text-align: center; padding: 2rem; color: #64748b; border-top: 1px solid #1e293b; font-size: 0.9rem; }
+    a { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="nav">
+      <a class="brand" href="#">BitLang v3</a>
+      <div class="links">
+        <a href="#quickstart">Quick Start</a>
+        <a href="#highlevel">High-Level Syntax</a>
+        <a href="#ai-simd">AI &amp; NEON SIMD</a>
+        <a href="#isa">32-bit ISA</a>
+        <a href="https://github.com/threatthriver/bitlang">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="badge">100% ARM64 Assembly</span>
+      <span class="badge">NEON SIMD</span>
+      <span class="badge">32-bit Binary VM</span>
+      <h1>BitLang Documentation</h1>
+      <p>
+        BitLang is a fast, zero-dependency programming language whose compiler, high-level parser, interactive REPL, and binary VM are written entirely in ARM64 (Apple Silicon / macOS) assembly.
+      </p>
+    </section>
+
+    <div class="grid">
+      <div class="card">
+        <h4>Easy High-Level Syntax</h4>
+        <p>Write readable logic with <code>let</code>, <code>fn</code>, <code>if</code>, <code>while</code>, <code>return</code>, and <code>print</code>.</p>
+      </div>
+      <div class="card">
+        <h4>Hardware AI Acceleration</h4>
+        <p>First-class <code>vec</code>, <code>relu</code>, <code>dot()</code>, <code>xor</code>, and <code>popcnt</code> mapped to ARM64 NEON instructions.</p>
+      </div>
+      <div class="card">
+        <h4>Direct 32-bit Binary</h4>
+        <p>Compiles to fixed-width 32-bit binary instructions (<code>out.bin</code>) and executes directly via <code>./bitc -r out.bin</code>.</p>
+      </div>
+    </div>
+
+    <h2 id="quickstart">1. Quick Start (macOS Apple Silicon)</h2>
+    <pre><code>git clone https://github.com/threatthriver/bitlang.git
+cd bitlang
+
+# Build the compiler &amp; VM directly with clang (or run `make`)
+clang -arch arm64 -o bitc src/*.s
+
+# 1. Compile &amp; run a .bit program (also emits out.bin)
+./bitc examples/modern.bit
+
+# 2. Execute a pre-compiled 32-bit binary directly
+./bitc -r out.bin
+
+# 3. Launch the interactive REPL
+./bitc
+
+# 4. Run all tests
+make test</code></pre>
+
+    <h2 id="highlevel">2. High-Level Syntax (BitLang v3)</h2>
+    <p>BitLang v3 lets you write clean, structured code that compiles straight down to 32-bit binary opcodes:</p>
+    <pre><code>fn square(n) {
+    return n * n
+}
+
+let x = 6
+let sq = square(x)
+print sq                 // 36
+
+let i = 1
+let sum = 0
+while i &lt;= 5 {
+    sum = sum + i
+    i = i + 1
+}
+print sum                // 15
+
+if sum == 15 {
+    print 999            // 999
+}</code></pre>
+
+    <h3>Supported High-Level Constructs</h3>
+    <table>
+      <thead><tr><th>Feature</th><th>Syntax</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Variables</td><td><code>let x = 10</code> / <code>x = x + 1</code></td><td>Up to 64 named 64-bit signed variables</td></tr>
+        <tr><td>Math</td><td><code>a + b</code>, <code>a - b</code>, <code>a * b</code>, <code>a / b</code></td><td>Signed 64-bit integer arithmetic</td></tr>
+        <tr><td>Comparisons</td><td><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>==</code>, <code>!=</code></td><td>Used in <code>if</code> and <code>while</code> conditions</td></tr>
+        <tr><td>Functions</td><td><code>fn name(arg) { ... }</code></td><td>Supports recursion &amp; <code>return</code> via 64-bit call stack</td></tr>
+        <tr><td>Output</td><td><code>print expr</code></td><td>Prints scalars in decimal or vectors as <code>[a, b, c, d]</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="ai-simd">3. AI &amp; ARM64 NEON SIMD</h2>
+    <p>BitLang exposes 128-bit ARM64 NEON vector registers (4&times; 32-bit signed lanes) directly to your programs:</p>
+    <pre><code>vec inputs = [10, -4, 7, -9]
+vec weights = [2, 5, 3, 1]
+
+relu inputs              // Hardware NEON smax.4s -&gt; [10, 0, 7, 0]
+print inputs
+
+let score = dot(inputs, weights)  // Hardware NEON mul.4s + addv -&gt; 41
+print score</code></pre>
+
+    <h2 id="isa">4. Low-Level 32-bit Binary ISA Reference</h2>
+    <p>Every instruction compiles to a 32-bit word: <code>[31:24] opcode | [23:16] dst | [15:0] operand</code>.</p>
+    <table>
+      <thead><tr><th>Instruction</th><th>Example</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>set rX imm</code></td><td><code>set r0 42</code></td><td>Load signed 16-bit immediate into <code>rX</code></td></tr>
+        <tr><td><code>mov rX rY</code></td><td><code>mov r1 r0</code></td><td>Copy <code>rY</code> to <code>rX</code></td></tr>
+        <tr><td><code>add / sub / mul</code></td><td><code>add r0 r1</code></td><td>Scalar arithmetic (register or immediate for add/sub)</td></tr>
+        <tr><td><code>jmp / jnz</code></td><td><code>jnz r2 loop</code></td><td>Unconditional / conditional jump</td></tr>
+        <tr><td><code>push / pop</code></td><td><code>push r1</code></td><td>Push/pop on the 256-slot 64-bit VM stack</td></tr>
+        <tr><td><code>call / ret</code></td><td><code>call fn</code></td><td>Subroutine call and return</td></tr>
+        <tr><td><code>out / bin</code></td><td><code>bin r0</code></td><td>Print <code>rX</code> in decimal or 32-bit binary</td></tr>
+        <tr><td><code>vfill / vset</code></td><td><code>vset v0 1 -4</code></td><td>Broadcast or set a NEON lane (<code>v0</code>–<code>v3</code>)</td></tr>
+        <tr><td><code>vadd / vmul / vrelu</code></td><td><code>vrelu v0</code></td><td>4-lane parallel NEON add, multiply, or ReLU</td></tr>
+        <tr><td><code>vdot / vout</code></td><td><code>vdot r0 v0 v1</code></td><td>4-lane NEON dot product / print vector</td></tr>
+        <tr><td><code>xor / popcnt</code></td><td><code>popcnt r3 r1</code></td><td>1-bit Binary Neural Network XOR &amp; hardware bit-count</td></tr>
+        <tr><td><code>hlt</code></td><td><code>hlt</code></td><td>Halt VM execution</td></tr>
+      </tbody>
+    </table>
+  </main>
+
+  <footer>
+    BitLang — MIT License &middot; <a href="https://github.com/threatthriver/bitlang">github.com/threatthriver/bitlang</a>
+  </footer>
+</body>
+</html>

@@ -11,6 +11,9 @@ $(TARGET): $(SRCS) src/defs.inc
 test: $(TARGET)
 	./$(TARGET) examples/demo.bit
 	./$(TARGET) examples/ai_demo.bit
+	./$(TARGET) examples/func_demo.bit
+	./$(TARGET) examples/modern.bit
+	./$(TARGET) -r out.bin
 
 clean:
 	rm -f $(TARGET) out.bin *.o
