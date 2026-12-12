@@ -13,6 +13,7 @@ test: $(TARGET)
 	./$(TARGET) examples/ai_demo.bit
 	./$(TARGET) examples/func_demo.bit
 	./$(TARGET) examples/modern.bit
+	./$(TARGET) examples/neural_layer.bit
 	./$(TARGET) -r out.bin
 
 clean:

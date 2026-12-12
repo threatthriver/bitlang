@@ -136,6 +136,7 @@ print inputs
 
 let score = dot(inputs, weights)  // Hardware NEON mul.4s + addv -&gt; 41
 print score</code></pre>
+    <p>See <a href="https://github.com/threatthriver/bitlang/blob/main/examples/neural_layer.bit"><code>examples/neural_layer.bit</code></a> for a 2-neuron ReLU classifier built with NEON SIMD.</p>
 
     <h2 id="isa">4. Low-Level 32-bit Binary ISA Reference</h2>
     <p>Every instruction compiles to a 32-bit word: <code>[31:24] opcode | [23:16] dst | [15:0] operand</code>.</p>
