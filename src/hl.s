@@ -159,14 +159,26 @@ try_compile_hl:
     bl str_eq
     cbnz x0, .hl_do_fn
 
-    // Check "return"
+    // Check "return", "break", "continue"
     mov x0, x21
     adrp x1, hl_return@PAGE
     add x1, x1, hl_return@PAGEOFF
     bl str_eq
     cbnz x0, .hl_do_return
 
-    // Check "<var> = <expr>" or "<arr>[<idx>] = <expr>"
+    mov x0, x21
+    adrp x1, hl_break@PAGE
+    add x1, x1, hl_break@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_break
+
+    mov x0, x21
+    adrp x1, hl_continue@PAGE
+    add x1, x1, hl_continue@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_continue
+
+    // Check "<var> = <expr>", "<var> += <expr>", or "<arr>[<idx>] = <expr>"
     mov x0, x19
     bl skip_spaces
     ldrb w2, [x0]
@@ -174,6 +186,17 @@ try_compile_hl:
     b.eq .hl_do_arr_set
     cmp w2, #'='
     b.eq .hl_do_assign
+    ldrb w3, [x0, #1]
+    cmp w3, #'='
+    b.ne .hl_not_handled
+    cmp w2, #'+'
+    b.eq .hl_do_compound
+    cmp w2, #'-'
+    b.eq .hl_do_compound
+    cmp w2, #'*'
+    b.eq .hl_do_compound
+    cmp w2, #'/'
+    b.eq .hl_do_compound
 
     // Not a high-level statement
 .hl_not_handled:
@@ -820,6 +843,73 @@ try_compile_hl:
     bl emit_word_hl
     b .hl_handled
 
+.hl_do_compound:
+    // w2 is '+', '-', '*', '/', x0 points to "<op>= <expr>"
+    mov x22, x2
+    add x0, x0, #2
+    bl compile_expr                 // rhs in r0
+    mov x0, #OP_MOV_REG
+    mov x1, #1
+    mov x2, #0                      // r1 = rhs
+    bl emit_word_hl
+    mov x0, x21                     // var name
+    bl get_or_alloc_var
+    mov x23, x0
+    mov x0, #OP_LOAD_VAR
+    mov x1, #0
+    mov x2, x23                     // r0 = var
+    bl emit_word_hl
+    mov x0, #OP_ADD_REG
+    cmp w22, #'+'
+    b.eq .cmp_emit
+    mov x0, #OP_SUB_REG
+    cmp w22, #'-'
+    b.eq .cmp_emit
+    mov x0, #OP_MUL_REG
+    cmp w22, #'*'
+    b.eq .cmp_emit
+    mov x0, #OP_DIV_REG
+.cmp_emit:
+    mov x1, #0
+    mov x2, #1
+    bl emit_word_hl
+    mov x0, #OP_STORE_VAR
+    mov x1, #0
+    mov x2, x23
+    bl emit_word_hl
+    b .hl_handled
+
+.hl_do_break:
+    bl find_innermost_loop          // x0 = ctrl_idx or -1
+    cmp x0, #0
+    b.lt .hl_handled
+    mov x1, x20                     // patch_pc
+    bl add_break_patch
+    mov x0, #OP_JMP
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .hl_handled
+
+.hl_do_continue:
+    bl find_innermost_loop          // x0 = ctrl_idx, x1 = type, x2 = addr1
+    cmp x0, #0
+    b.lt .hl_handled
+    cmp x1, #2                      // WHILE: jump directly to loop_start_pc (x2)
+    b.eq .cont_while
+    mov x1, x20                     // FOR: patch to increment step
+    bl add_cont_patch
+    mov x0, #OP_JMP
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .hl_handled
+.cont_while:
+    mov x0, #OP_JMP
+    mov x1, #0
+    bl emit_word_hl
+    b .hl_handled
+
 // -----------------------------------------------------------------------------
 // } (close block)
 // -----------------------------------------------------------------------------
@@ -874,6 +964,11 @@ try_compile_hl:
     mov x0, x22
     mov x1, x20
     bl patch_jump
+    adrp x3, ctrl_sp@PAGE
+    add x3, x3, ctrl_sp@PAGEOFF
+    ldr x0, [x3]                    // ctrl_idx
+    mov x1, x20
+    bl patch_breaks_for_loop
     b .hl_handled
 .cb_for:
     mov x22, x1                     // loop_start_pc
@@ -881,6 +976,12 @@ try_compile_hl:
     adrp x3, ctrl_sp@PAGE
     add x3, x3, ctrl_sp@PAGEOFF
     ldr x3, [x3]                    // ctrl_sp was just decremented by pop_ctrl
+    mov x0, x3
+    mov x1, x20                     // increment PC for `continue`
+    bl patch_conts_for_loop
+    adrp x3, ctrl_sp@PAGE
+    add x3, x3, ctrl_sp@PAGEOFF
+    ldr x3, [x3]
     adrp x4, for_var_stack@PAGE
     add x4, x4, for_var_stack@PAGEOFF
     ldr x24, [x4, x3, lsl #3]       // loop_var_idx
@@ -905,6 +1006,11 @@ try_compile_hl:
     mov x0, x23
     mov x1, x20
     bl patch_jump
+    adrp x3, ctrl_sp@PAGE
+    add x3, x3, ctrl_sp@PAGEOFF
+    ldr x0, [x3]
+    mov x1, x20
+    bl patch_breaks_for_loop
     b .hl_handled
 .cb_fn:
     mov x22, x1                     // skip_pc
@@ -1094,13 +1200,20 @@ compile_expr:
     bl read_atom
     mov x22, x0                     // save cursor after arg1
 
-    // Check 0-arg rand()
+    // Check 0-arg rand() and clock()
     adrp x0, hl_atom1@PAGE
     add x0, x0, hl_atom1@PAGEOFF
     adrp x1, fn_rand@PAGE
     add x1, x1, fn_rand@PAGEOFF
     bl str_eq
     cbnz x0, .ce_do_rand
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_clock@PAGE
+    add x1, x1, fn_clock@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_do_clock
 
     // Load arg1 into r0 if non-empty
     adrp x0, hl_atom2@PAGE
@@ -1160,7 +1273,28 @@ compile_expr:
     bl str_eq
     cbnz x0, .ce_b_popcnt
 
-    // Check 2-arg built-ins (min2, max2, pow)
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_fact@PAGE
+    add x1, x1, fn_fact@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_fact
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_fib@PAGE
+    add x1, x1, fn_fib@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_fib
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_sign@PAGE
+    add x1, x1, fn_sign@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_sign
+
+    // Check 2-arg built-ins (min2, max2, pow, gcd, lcm)
     adrp x0, hl_atom1@PAGE
     add x0, x0, hl_atom1@PAGEOFF
     adrp x1, fn_min2@PAGE
@@ -1182,6 +1316,20 @@ compile_expr:
     bl str_eq
     cbnz x0, .ce_b_pow
 
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_gcd@PAGE
+    add x1, x1, fn_gcd@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_gcd
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_lcm@PAGE
+    add x1, x1, fn_lcm@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_lcm
+
 .ce_call_emit:
     adrp x0, hl_atom1@PAGE
     add x0, x0, hl_atom1@PAGEOFF
@@ -1194,6 +1342,12 @@ compile_expr:
 
 .ce_do_rand:
     mov x0, #OP_RAND
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .ce_done
+.ce_do_clock:
+    mov x0, #OP_CLOCK
     mov x1, #0
     mov x2, #0
     bl emit_word_hl
@@ -1240,6 +1394,24 @@ compile_expr:
     mov x2, #0
     bl emit_word_hl
     b .ce_done
+.ce_b_fact:
+    mov x0, #OP_FACT
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .ce_done
+.ce_b_fib:
+    mov x0, #OP_FIB
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .ce_done
+.ce_b_sign:
+    mov x0, #OP_SIGN
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .ce_done
 
 .ce_b_min2:
     mov x21, #OP_MIN2
@@ -1249,6 +1421,12 @@ compile_expr:
     b .ce_b2_load
 .ce_b_pow:
     mov x21, #OP_POW
+    b .ce_b2_load
+.ce_b_gcd:
+    mov x21, #OP_GCD
+    b .ce_b2_load
+.ce_b_lcm:
+    mov x21, #OP_LCM
 .ce_b2_load:
     mov x0, x22
     bl skip_seps
@@ -1861,7 +2039,152 @@ starts_with_hl:
     mov x0, #1
     ret
 
+// Loop break/continue helpers
+find_innermost_loop:
+    adrp x3, ctrl_sp@PAGE
+    add x3, x3, ctrl_sp@PAGEOFF
+    ldr x4, [x3]
+.fil_loop:
+    cbz x4, .fil_none
+    sub x4, x4, #1
+    mov x5, #24
+    mul x5, x4, x5
+    adrp x6, ctrl_stack@PAGE
+    add x6, x6, ctrl_stack@PAGEOFF
+    add x6, x6, x5
+    ldr x1, [x6, #0]                // type
+    cmp x1, #2
+    b.eq .fil_found
+    cmp x1, #5
+    b.eq .fil_found
+    b .fil_loop
+.fil_found:
+    mov x0, x4                      // ctrl_idx
+    ldr x2, [x6, #8]                // addr1
+    ret
+.fil_none:
+    mov x0, #-1
+    ret
+
+add_break_patch:
+    adrp x2, break_cnt@PAGE
+    add x2, x2, break_cnt@PAGEOFF
+    ldr x3, [x2]
+    cmp x3, #32
+    b.ge .abp_done
+    adrp x4, break_tbl@PAGE
+    add x4, x4, break_tbl@PAGEOFF
+    lsl x5, x3, #4
+    add x4, x4, x5
+    str x0, [x4, #0]
+    str x1, [x4, #8]
+    add x3, x3, #1
+    str x3, [x2]
+.abp_done:
+    ret
+
+add_cont_patch:
+    adrp x2, cont_cnt@PAGE
+    add x2, x2, cont_cnt@PAGEOFF
+    ldr x3, [x2]
+    cmp x3, #32
+    b.ge .acp_done
+    adrp x4, cont_tbl@PAGE
+    add x4, x4, cont_tbl@PAGEOFF
+    lsl x5, x3, #4
+    add x4, x4, x5
+    str x0, [x4, #0]
+    str x1, [x4, #8]
+    add x3, x3, #1
+    str x3, [x2]
+.acp_done:
+    ret
+
+patch_breaks_for_loop:
+    stp x29, x30, [sp, #-48]!
+    mov x29, sp
+    stp x19, x21, [sp, #16]
+    stp x22, x23, [sp, #32]
+    mov x19, x0                     // ctrl_idx
+    mov x21, x1                     // target_pc
+    adrp x2, break_cnt@PAGE
+    add x2, x2, break_cnt@PAGEOFF
+    ldr x22, [x2]
+    mov x23, #0
+.pb_loop:
+    cmp x23, x22
+    b.ge .pb_done
+    adrp x5, break_tbl@PAGE
+    add x5, x5, break_tbl@PAGEOFF
+    lsl x6, x23, #4
+    add x5, x5, x6
+    ldr x7, [x5, #0]
+    cmp x7, x19
+    b.ne .pb_next
+    ldr x0, [x5, #8]
+    mov x1, x21
+    bl patch_jump
+    mov x7, #-1
+    adrp x5, break_tbl@PAGE
+    add x5, x5, break_tbl@PAGEOFF
+    lsl x6, x23, #4
+    str x7, [x5, x6]
+.pb_next:
+    add x23, x23, #1
+    b .pb_loop
+.pb_done:
+    ldp x22, x23, [sp, #32]
+    ldp x19, x21, [sp, #16]
+    ldp x29, x30, [sp], #48
+    ret
+
+patch_conts_for_loop:
+    stp x29, x30, [sp, #-48]!
+    mov x29, sp
+    stp x19, x21, [sp, #16]
+    stp x22, x23, [sp, #32]
+    mov x19, x0
+    mov x21, x1
+    adrp x2, cont_cnt@PAGE
+    add x2, x2, cont_cnt@PAGEOFF
+    ldr x22, [x2]
+    mov x23, #0
+.pc_loop:
+    cmp x23, x22
+    b.ge .pc_done
+    adrp x5, cont_tbl@PAGE
+    add x5, x5, cont_tbl@PAGEOFF
+    lsl x6, x23, #4
+    add x5, x5, x6
+    ldr x7, [x5, #0]
+    cmp x7, x19
+    b.ne .pc_next
+    ldr x0, [x5, #8]
+    mov x1, x21
+    bl patch_jump
+    mov x7, #-1
+    adrp x5, cont_tbl@PAGE
+    add x5, x5, cont_tbl@PAGEOFF
+    lsl x6, x23, #4
+    str x7, [x5, x6]
+.pc_next:
+    add x23, x23, #1
+    b .pc_loop
+.pc_done:
+    ldp x22, x23, [sp, #32]
+    ldp x19, x21, [sp, #16]
+    ldp x29, x30, [sp], #48
+    ret
+
 .section __DATA,__data
+hl_break:      .asciz "break"
+hl_continue:   .asciz "continue"
+fn_gcd:        .asciz "gcd"
+fn_lcm:        .asciz "lcm"
+fn_fact:       .asciz "fact"
+fn_fib:        .asciz "fib"
+fn_sign:       .asciz "sign"
+fn_clock:      .asciz "clock"
 hl_let:        .asciz "let"
 hl_vec:        .asciz "vec"
 hl_relu:       .asciz "relu"
@@ -1903,6 +2226,10 @@ fn_pow:        .asciz "pow"
 
 .section __DATA,__bss
 .align 3
+break_cnt:     .space 8
+cont_cnt:      .space 8
+break_tbl:     .space (32 * 16)
+cont_tbl:      .space (32 * 16)
 ctrl_sp:       .space 8
 ctrl_stack:    .space (32 * 24)
 for_var_stack: .space (32 * 8)

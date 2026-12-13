@@ -79,15 +79,15 @@ print a ^ b   // 6</code></pre>
     <table>
       <thead><tr><th>Feature</th><th>Syntax</th><th>Notes</th></tr></thead>
       <tbody>
-        <tr><td>Variables</td><td><code>let x = 10</code> / <code>x = x + 1</code></td><td>Up to 64 named 64-bit signed variables</td></tr>
+        <tr><td>Variables</td><td><code>let x = 10</code>, <code>x = x + 1</code>, <code>+=</code>, <code>-=</code>, <code>*=</code>, <code>/=</code></td><td>Up to 64 named 64-bit signed variables + compound ops</td></tr>
         <tr><td>Math</td><td><code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code></td><td>Signed 64-bit integer arithmetic &amp; modulo</td></tr>
-        <tr><td>Built-in Math</td><td><code>abs(x)</code>, <code>sqrt(x)</code>, <code>pow(a,b)</code>, <code>min2(a,b)</code>, <code>max2(a,b)</code>, <code>neg(x)</code>, <code>rand()</code></td><td>Hardware integer sqrt, fast exponentiation, xorshift64 PRNG</td></tr>
+        <tr><td>Built-in Math</td><td><code>abs</code>, <code>sqrt</code>, <code>pow</code>, <code>min2</code>, <code>max2</code>, <code>neg</code>, <code>sign</code>, <code>gcd</code>, <code>lcm</code>, <code>fact</code>, <code>fib</code>, <code>rand</code></td><td>Hardware integer sqrt, Euclidean GCD/LCM, PRNG</td></tr>
         <tr><td>Bitwise &amp; Shifts</td><td><code>&amp;</code>, <code>|</code>, <code>^</code>, <code>&lt;&lt;</code>, <code>&gt;&gt;</code>, <code>not(x)</code>, <code>clz(x)</code>, <code>rbit(x)</code>, <code>popcnt(x)</code></td><td>Hardware ARM64 bit-level instructions</td></tr>
         <tr><td>Output &amp; Assert</td><td><code>print</code>, <code>print_hex</code>, <code>print_bin</code>, <code>assert cond</code></td><td>Text, decimal, hex, binary output &amp; runtime assertions</td></tr>
         <tr><td>Arrays</td><td><code>arr a = [...]</code>, <code>a[i]</code>, <code>a[i] = v</code></td><td>Up to 16 1D arrays of 64 64-bit integers</td></tr>
         <tr><td>Comparisons</td><td><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>==</code>, <code>!=</code></td><td>Used in <code>if</code> and <code>while</code> conditions</td></tr>
-        <tr><td>Control Flow</td><td><code>if / else</code>, <code>while</code>, <code>for i = a to b</code></td><td>Structured branching &amp; loops</td></tr>
-        <tr><td>Functions</td><td><code>fn name(arg) { ... }</code></td><td>Uses 256-slot 64-bit call stack (<code>call</code>/<code>ret</code>)</td></tr>
+        <tr><td>Control Flow</td><td><code>if / else</code>, <code>while</code>, <code>for i = a to b</code>, <code>break</code>, <code>continue</code></td><td>Structured branching, loops &amp; loop control</td></tr>
+        <tr><td>Functions &amp; Timer</td><td><code>fn name(arg) { ... }</code>, <code>clock()</code></td><td>256-slot 64-bit call stack &amp; ARM64 <code>cntvct_el0</code> timer</td></tr>
         <tr><td>Output</td><td><code>print "text"</code> / <code>print expr</code></td><td>Prints strings, scalars, or vectors</td></tr>
       </tbody>
     </table>

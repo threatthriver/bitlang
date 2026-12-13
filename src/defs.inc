@@ -77,6 +77,12 @@
 .equ OP_VCLAMP,    0x3C
 .equ OP_OUT_HEX,   0x3D
 .equ OP_ASSERT,    0x3E
+.equ OP_GCD,       0x3F
+.equ OP_LCM,       0x40
+.equ OP_FACT,      0x41
+.equ OP_FIB,       0x42
+.equ OP_SIGN,      0x43
+.equ OP_CLOCK,     0x44
 
 .equ OP_HLT,     0xFF
 

@@ -18,6 +18,7 @@ test: $(TARGET)
 	./$(TARGET) examples/algo_demo.bit
 	./$(TARGET) examples/full_demo.bit
 	./$(TARGET) examples/mega_demo.bit
+	./$(TARGET) examples/algo2_demo.bit
 	./$(TARGET) -r out.bin
 
 clean:

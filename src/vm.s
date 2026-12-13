@@ -158,6 +158,18 @@ execute_binary:
     b.eq .vm_out_hex
     cmp w24, #OP_ASSERT
     b.eq .vm_assert
+    cmp w24, #OP_GCD
+    b.eq .vm_gcd
+    cmp w24, #OP_LCM
+    b.eq .vm_lcm
+    cmp w24, #OP_FACT
+    b.eq .vm_fact
+    cmp w24, #OP_FIB
+    b.eq .vm_fib
+    cmp w24, #OP_SIGN
+    b.eq .vm_sign
+    cmp w24, #OP_CLOCK
+    b.eq .vm_clock
     b .vm_loop
 
 .vm_set_imm:
@@ -764,6 +776,104 @@ execute_binary:
     mov x0, #1
     mov x16, #SYS_EXIT
     svc #0x80
+
+.vm_gcd:
+    ldr x0, [x20, #0]
+    ldr x1, [x20, #8]
+    cmp x0, #0
+    b.ge .vg_a_pos
+    neg x0, x0
+.vg_a_pos:
+    cmp x1, #0
+    b.ge .vg_loop
+    neg x1, x1
+.vg_loop:
+    cbz x1, .vg_done
+    sdiv x2, x0, x1
+    msub x2, x2, x1, x0             // a % b
+    mov x0, x1
+    mov x1, x2
+    b .vg_loop
+.vg_done:
+    str x0, [x20, #0]
+    b .vm_loop
+
+.vm_lcm:
+    ldr x0, [x20, #0]
+    ldr x1, [x20, #8]
+    cbz x0, .vl_zero
+    cbz x1, .vl_zero
+    mov x3, x0
+    mov x4, x1
+    cmp x0, #0
+    b.ge .vl_b
+    neg x0, x0
+.vl_b:
+    cmp x1, #0
+    b.ge .vl_gcd
+    neg x1, x1
+.vl_gcd:
+    cbz x1, .vl_calc
+    sdiv x2, x0, x1
+    msub x2, x2, x1, x0
+    mov x0, x1
+    mov x1, x2
+    b .vl_gcd
+.vl_calc:
+    sdiv x3, x3, x0
+    mul x0, x3, x4
+    str x0, [x20, #0]
+    b .vm_loop
+.vl_zero:
+    str xzr, [x20, #0]
+    b .vm_loop
+
+.vm_fact:
+    ldr x0, [x20, #0]
+    mov x1, #1
+.vf_loop:
+    cmp x0, #1
+    b.le .vf_done
+    mul x1, x1, x0
+    sub x0, x0, #1
+    b .vf_loop
+.vf_done:
+    str x1, [x20, #0]
+    b .vm_loop
+
+.vm_fib:
+    ldr x0, [x20, #0]
+    mov x1, #0
+    mov x2, #1
+.vfib_loop:
+    cmp x0, #0
+    b.le .vfib_done
+    add x3, x1, x2
+    mov x1, x2
+    mov x2, x3
+    sub x0, x0, #1
+    b .vfib_loop
+.vfib_done:
+    str x1, [x20, #0]
+    b .vm_loop
+
+.vm_sign:
+    ldr x0, [x20, #0]
+    mov x1, #0
+    cmp x0, #0
+    b.eq .vs_store
+    mov x1, #1
+    b.gt .vs_store
+    mov x1, #-1
+.vs_store:
+    str x1, [x20, #0]
+    b .vm_loop
+
+.vm_clock:
+    and w25, w25, #7
+    mrs x0, cntvct_el0
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
 
 .vm_done:
     ldp x29, x30, [sp], #16
