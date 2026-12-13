@@ -1,0 +1,28 @@
+// tensor_pool.bit - Residual Block + Global Max/Sum Pooling in BitLang v3
+
+vec x = [3, -5, 6, -2]
+vec bias = [1, 2, -1, 4]
+vec gate = [2, 1, 3, 2]
+
+// 1. Add residual bias via NEON add.4s -> [4, -3, 5, 2]
+vadd x, bias
+print x
+
+// 2. Apply hardware NEON ReLU (smax.4s) -> [4, 0, 5, 2]
+relu x
+print x
+
+// 3. Elementwise gating via NEON mul.4s -> [8, 0, 15, 4]
+vmul x, gate
+print x
+
+// 4. Global Max-Pooling (smaxv) & Sum-Pooling (addv)
+let peak = max(x)
+let total = sum(x)
+print peak
+print total
+
+// 5. Verify pooling threshold
+if peak > 10 {
+    print 1
+}

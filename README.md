@@ -14,6 +14,7 @@
   - `vadd` / `vmul` — 4-lane parallel NEON arithmetic
   - `vrelu` — Hardware ReLU activation (`smax.4s`)
   - `vdot` — Hardware 4-lane dot product (`mul.4s` + `addv`)
+  - `vmax` / `vsum` — Hardware 4-lane max & sum pooling (`smaxv` / `addv`)
   - `vout` — Print 4-lane vector
 - **1-Bit Binary Neural Network Ops:** `xor` (`eor`) and hardware NEON `popcnt` (`cnt.8b` + `addv`).
 
@@ -34,6 +35,8 @@ bitlang/
 │   └── utils.s          # String, parsing, label lookup & print helpers
 └── examples/
     ├── modern.bit       # High-level BitLang v3 demo (fn, while, if, vec, relu, dot)
+    ├── neural_layer.bit # 2-neuron ReLU classifier using NEON dot products
+    ├── tensor_pool.bit  # Residual bias, gating, ReLU & NEON max/sum pooling demo
     ├── demo.bit         # Low-level Fibonacci sequence example
     ├── func_demo.bit    # Low-level stack & subroutine call/ret example
     └── ai_demo.bit      # Low-level NEON ReLU, dot product & 1-bit Binary NN demo
@@ -61,10 +64,14 @@ if sum == 15 {
 
 vec inputs = [10, -4, 7, -9]
 vec weights = [2, 5, 3, 1]
+vec bias = [1, 0, -2, 0]
+vadd inputs, bias
 relu inputs
-print inputs             // [10, 0, 7, 0]
+print inputs             // [11, 0, 5, 0]
 let score = dot(inputs, weights)
-print score              // 41
+let peak = max(inputs)   // 11 (NEON smaxv)
+let total = sum(inputs)  // 16 (NEON addv)
+print score              // 37
 ```
 
 ## Quick Start (macOS Apple Silicon)
@@ -108,6 +115,8 @@ clang -arch arm64 -o bitc src/*.s
 | `vmul vX vY` | `vmul v0 v1` | 4-lane parallel vector multiplication |
 | `vrelu vX` | `vrelu v0` | Hardware ReLU (`max(vX, 0)`) |
 | `vdot rX vY vZ` | `vdot r0 v0 v1` | Hardware 4-lane dot product into `rX` |
+| `vmax rX vY` | `vmax r0 v0` | Hardware 4-lane horizontal max (`smaxv`) into `rX` |
+| `vsum rX vY` | `vsum r0 v0` | Hardware 4-lane horizontal sum (`addv`) into `rX` |
 | `vout vX` | `vout v0` | Print all 4 lanes of `vX` |
 | `xor rX rY` | `xor r1 r2` | Bitwise XOR |
 | `popcnt rX rY` | `popcnt r3 r1` | Hardware bit population count |

@@ -65,7 +65,7 @@
       </div>
       <div class="card">
         <h4>Hardware AI Acceleration</h4>
-        <p>First-class <code>vec</code>, <code>relu</code>, <code>dot()</code>, <code>xor</code>, and <code>popcnt</code> mapped to ARM64 NEON instructions.</p>
+        <p>First-class <code>vec</code>, <code>vadd</code>, <code>vmul</code>, <code>relu</code>, <code>dot()</code>, <code>max()</code>, <code>sum()</code>, <code>xor</code>, and <code>popcnt</code> mapped to ARM64 NEON instructions.</p>
       </div>
       <div class="card">
         <h4>Direct 32-bit Binary</h4>
@@ -127,16 +127,20 @@ if sum == 15 {
     </table>
 
     <h2 id="ai-simd">3. AI &amp; ARM64 NEON SIMD</h2>
-    <p>BitLang exposes 128-bit ARM64 NEON vector registers (4&times; 32-bit signed lanes) directly to your programs:</p>
-    <pre><code>vec inputs = [10, -4, 7, -9]
-vec weights = [2, 5, 3, 1]
+    <p>BitLang exposes 128-bit ARM64 NEON vector registers (4&times; 32-bit signed lanes) directly to your programs for elementwise tensor ops, activations, dot products, and hardware pooling reductions:</p>
+    <pre><code>vec x = [3, -5, 6, -2]
+vec bias = [1, 2, -1, 4]
+vec gate = [2, 1, 3, 2]
 
-relu inputs              // Hardware NEON smax.4s -&gt; [10, 0, 7, 0]
-print inputs
+vadd x, bias             // Hardware NEON add.4s -&gt; [4, -3, 5, 2]
+relu x                   // Hardware NEON smax.4s -&gt; [4, 0, 5, 2]
+vmul x, gate             // Hardware NEON mul.4s -&gt; [8, 0, 15, 4]
 
-let score = dot(inputs, weights)  // Hardware NEON mul.4s + addv -&gt; 41
-print score</code></pre>
-    <p>See <a href="https://github.com/threatthriver/bitlang/blob/main/examples/neural_layer.bit"><code>examples/neural_layer.bit</code></a> for a 2-neuron ReLU classifier built with NEON SIMD.</p>
+let peak = max(x)        // Hardware NEON smaxv -&gt; 15
+let total = sum(x)       // Hardware NEON addv  -&gt; 27
+print peak
+print total</code></pre>
+    <p>See <a href="https://github.com/threatthriver/bitlang/blob/main/examples/neural_layer.bit"><code>examples/neural_layer.bit</code></a> for a 2-neuron ReLU classifier and <a href="https://github.com/threatthriver/bitlang/blob/main/examples/tensor_pool.bit"><code>examples/tensor_pool.bit</code></a> for residual bias, gating, and global max/sum pooling.</p>
 
     <h2 id="isa">4. Low-Level 32-bit Binary ISA Reference</h2>
     <p>Every instruction compiles to a 32-bit word: <code>[31:24] opcode | [23:16] dst | [15:0] operand</code>.</p>
@@ -153,6 +157,7 @@ print score</code></pre>
         <tr><td><code>vfill / vset</code></td><td><code>vset v0 1 -4</code></td><td>Broadcast or set a NEON lane (<code>v0</code>–<code>v3</code>)</td></tr>
         <tr><td><code>vadd / vmul / vrelu</code></td><td><code>vrelu v0</code></td><td>4-lane parallel NEON add, multiply, or ReLU</td></tr>
         <tr><td><code>vdot / vout</code></td><td><code>vdot r0 v0 v1</code></td><td>4-lane NEON dot product / print vector</td></tr>
+        <tr><td><code>vmax / vsum</code></td><td><code>vmax r0 v0</code></td><td>4-lane NEON horizontal max (<code>smaxv</code>) / sum (<code>addv</code>) reduction</td></tr>
         <tr><td><code>xor / popcnt</code></td><td><code>popcnt r3 r1</code></td><td>1-bit Binary Neural Network XOR &amp; hardware bit-count</td></tr>
         <tr><td><code>hlt</code></td><td><code>hlt</code></td><td>Halt VM execution</td></tr>
       </tbody>

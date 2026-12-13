@@ -296,6 +296,20 @@ pass2_compile:
 
     adrp x0, tok1@PAGE
     add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vmax@PAGE
+    add x1, x1, kw_vmax@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vmax
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vsum@PAGE
+    add x1, x1, kw_vsum@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vsum
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
     adrp x1, kw_xor@PAGE
     add x1, x1, kw_xor@PAGEOFF
     bl str_eq
@@ -589,6 +603,27 @@ pass2_compile:
     bl emit_word
     b .p2_skip_nl
 
+.emit_vmax:
+    mov x22, #OP_VMAX
+    b .emit_vred
+
+.emit_vsum:
+    mov x22, #OP_VSUM
+
+.emit_vred:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl parse_vreg
+    mov x2, x0
+    mov x0, x22
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
 .emit_xor:
     adrp x0, tok2@PAGE
     add x0, x0, tok2@PAGEOFF
@@ -747,6 +782,8 @@ kw_vmul:   .asciz "vmul"
 kw_vrelu:  .asciz "vrelu"
 kw_vdot:   .asciz "vdot"
 kw_vout:   .asciz "vout"
+kw_vmax:   .asciz "vmax"
+kw_vsum:   .asciz "vsum"
 kw_xor:    .asciz "xor"
 kw_popcnt: .asciz "popcnt"
 kw_hlt:    .asciz "hlt"

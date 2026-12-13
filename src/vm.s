@@ -82,6 +82,8 @@ execute_binary:
     b.eq .vm_xor_reg
     cmp w24, #OP_POPCNT
     b.eq .vm_popcnt
+    cmp w24, #OP_VMAX
+    b.eq .vm_vmax
     cmp w24, #OP_LOAD_VAR
     b.eq .vm_load_var
     cmp w24, #OP_STORE_VAR
@@ -102,6 +104,8 @@ execute_binary:
     b.eq .vm_cmp_ne
     cmp w24, #OP_DIV_REG
     b.eq .vm_div_reg
+    cmp w24, #OP_VSUM
+    b.eq .vm_vsum
     b .vm_loop
 
 .vm_set_imm:
@@ -398,6 +402,26 @@ execute_binary:
     cbz x1, .vm_loop
     sdiv x0, x0, x1
     str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_vmax:
+    and w25, w25, #7
+    and w26, w26, #3
+    add x0, x27, x26, lsl #4
+    ldr q0, [x0]
+    smaxv s0, v0.4s
+    smov x1, v0.s[0]
+    str x1, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_vsum:
+    and w25, w25, #7
+    and w26, w26, #3
+    add x0, x27, x26, lsl #4
+    ldr q0, [x0]
+    addv s0, v0.4s
+    smov x1, v0.s[0]
+    str x1, [x20, x25, lsl #3]
     b .vm_loop
 
 .vm_done:

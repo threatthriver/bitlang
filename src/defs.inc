@@ -37,6 +37,7 @@
 .equ OP_VOUT,    0x16
 .equ OP_XOR_REG, 0x17
 .equ OP_POPCNT,  0x18
+.equ OP_VMAX,    0x19
 
 // High-Level Variable & Comparison Opcodes
 .equ OP_LOAD_VAR,  0x1A
@@ -49,6 +50,7 @@
 .equ OP_CMP_EQ,    0x21
 .equ OP_CMP_NE,    0x22
 .equ OP_DIV_REG,   0x23
+.equ OP_VSUM,      0x24
 
 .equ OP_HLT,     0xFF
 

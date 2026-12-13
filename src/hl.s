@@ -47,6 +47,20 @@ try_compile_hl:
     bl str_eq
     cbnz x0, .hl_do_relu
 
+    // Check "vadd"
+    mov x0, x21
+    adrp x1, hl_vadd@PAGE
+    add x1, x1, hl_vadd@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vadd
+
+    // Check "vmul"
+    mov x0, x21
+    adrp x1, hl_vmul@PAGE
+    add x1, x1, hl_vmul@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vmul
+
     // Check "print"
     mov x0, x21
     adrp x1, hl_print@PAGE
@@ -90,6 +104,7 @@ try_compile_hl:
     b.eq .hl_do_assign
 
     // Not a high-level statement
+.hl_not_handled:
     mov x0, #0
     b .hl_ret
 
@@ -192,6 +207,45 @@ try_compile_hl:
     mov x1, x0
     mov x0, #OP_VRELU
     mov x2, #0
+    bl emit_word_hl
+    b .hl_handled
+
+// -----------------------------------------------------------------------------
+// vadd <vdst>, <vsrc> | vmul <vdst>, <vsrc>
+// Falls back to low-level assembler when operands are not named vec variables.
+// -----------------------------------------------------------------------------
+.hl_do_vadd:
+    mov x22, #OP_VADD
+    b .hl_do_vop
+.hl_do_vmul:
+    mov x22, #OP_VMUL
+.hl_do_vop:
+    mov x0, x19
+    bl skip_seps
+    adrp x1, hl_atom1@PAGE
+    add x1, x1, hl_atom1@PAGEOFF
+    bl read_ident
+    bl skip_seps
+    adrp x1, hl_atom2@PAGE
+    add x1, x1, hl_atom2@PAGEOFF
+    bl read_ident
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    bl find_vvar
+    cmp x0, #0
+    b.lt .hl_not_handled
+    mov x23, x0
+
+    adrp x0, hl_atom2@PAGE
+    add x0, x0, hl_atom2@PAGEOFF
+    bl find_vvar
+    cmp x0, #0
+    b.lt .hl_not_handled
+
+    mov x2, x0
+    mov x0, x22
+    mov x1, x23
     bl emit_word_hl
     b .hl_handled
 
@@ -401,6 +455,19 @@ compile_expr:
     bl starts_with_hl
     cbnz x0, .ce_dot
 
+    // Check max(v) and sum(v)
+    mov x0, x19
+    adrp x1, hl_max_prefix@PAGE
+    add x1, x1, hl_max_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_vmax
+
+    mov x0, x19
+    adrp x1, hl_sum_prefix@PAGE
+    add x1, x1, hl_sum_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_vsum
+
     // Parse first atom into hl_atom1
     mov x0, x19
     adrp x1, hl_atom1@PAGE
@@ -509,6 +576,28 @@ compile_expr:
     lsl x21, x21, #4
     orr x2, x21, x0
     mov x0, #OP_VDOT
+    mov x1, #0                      // r0
+    bl emit_word_hl
+    b .ce_done
+
+.ce_vmax:
+    mov x21, #OP_VMAX
+    b .ce_vred
+.ce_vsum:
+    mov x21, #OP_VSUM
+.ce_vred:
+    add x0, x19, #4                 // skip "max(" or "sum("
+    bl skip_spaces
+    adrp x1, hl_atom1@PAGE
+    add x1, x1, hl_atom1@PAGEOFF
+    bl read_ident
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    bl find_vvar
+    cmp x0, #0
+    b.lt .ce_done
+    mov x2, x0
+    mov x0, x21
     mov x1, #0                      // r0
     bl emit_word_hl
 
@@ -971,6 +1060,8 @@ starts_with_hl:
 hl_let:        .asciz "let"
 hl_vec:        .asciz "vec"
 hl_relu:       .asciz "relu"
+hl_vadd:       .asciz "vadd"
+hl_vmul:       .asciz "vmul"
 hl_print:      .asciz "print"
 hl_if:         .asciz "if"
 hl_while:      .asciz "while"
@@ -978,6 +1069,8 @@ hl_fn:         .asciz "fn"
 hl_return:     .asciz "return"
 hl_rbrace:     .asciz "}"
 hl_dot_prefix: .asciz "dot("
+hl_max_prefix: .asciz "max("
+hl_sum_prefix: .asciz "sum("
 
 .section __DATA,__bss
 .align 3

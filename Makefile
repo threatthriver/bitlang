@@ -14,6 +14,7 @@ test: $(TARGET)
 	./$(TARGET) examples/func_demo.bit
 	./$(TARGET) examples/modern.bit
 	./$(TARGET) examples/neural_layer.bit
+	./$(TARGET) examples/tensor_pool.bit
 	./$(TARGET) -r out.bin
 
 clean:
