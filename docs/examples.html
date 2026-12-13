@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Examples — BitLang</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <nav class="nav">
+      <a class="brand" href="index.html">BitLang v3</a>
+      <div class="links">
+        <a href="index.html">Home</a>
+        <a href="syntax.html">Syntax</a>
+        <a href="ai-simd.html">AI &amp; SIMD</a>
+        <a href="isa.html">32-bit ISA</a>
+        <a href="examples.html" class="active">Examples</a>
+        <a href="https://github.com/threatthriver/bitlang">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <h1>BitLang Examples</h1>
+    <p>All examples are included in <code>examples/</code> and verified automatically by <code>make test</code>.</p>
+
+    <table>
+      <thead><tr><th>File</th><th>Focus</th><th>Run Command</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><a href="https://github.com/threatthriver/bitlang/blob/main/examples/modern.bit"><code>examples/modern.bit</code></a></td>
+          <td>High-level <code>fn</code>, <code>while</code>, <code>if</code>, <code>vec</code>, <code>relu</code>, <code>dot()</code></td>
+          <td><code>./bitc examples/modern.bit</code></td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/threatthriver/bitlang/blob/main/examples/algo_demo.bit"><code>examples/algo_demo.bit</code></a></td>
+          <td>Modulo (<code>%</code>), <code>if/else</code>, <code>vadd</code>, <code>vmul</code>, <code>sum()</code>, <code>max()</code></td>
+          <td><code>./bitc examples/algo_demo.bit</code></td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/threatthriver/bitlang/blob/main/examples/neural_layer.bit"><code>examples/neural_layer.bit</code></a></td>
+          <td>2-neuron ReLU classifier with NEON dot products</td>
+          <td><code>./bitc examples/neural_layer.bit</code></td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/threatthriver/bitlang/blob/main/examples/tensor_pool.bit"><code>examples/tensor_pool.bit</code></a></td>
+          <td>Tensor max-pooling &amp; sum reduction</td>
+          <td><code>./bitc examples/tensor_pool.bit</code></td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/threatthriver/bitlang/blob/main/examples/ai_demo.bit"><code>examples/ai_demo.bit</code></a></td>
+          <td>Low-level NEON ReLU, dot product &amp; 1-bit Binary NN (<code>popcnt</code>)</td>
+          <td><code>./bitc examples/ai_demo.bit</code></td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/threatthriver/bitlang/blob/main/examples/func_demo.bit"><code>examples/func_demo.bit</code></a></td>
+          <td>Low-level 64-bit stack &amp; <code>call</code>/<code>ret</code></td>
+          <td><code>./bitc examples/func_demo.bit</code></td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/threatthriver/bitlang/blob/main/examples/demo.bit"><code>examples/demo.bit</code></a></td>
+          <td>Low-level Fibonacci sequence &amp; 32-bit binary output</td>
+          <td><code>./bitc examples/demo.bit</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+
+  <footer>
+    BitLang — MIT License &middot; <a href="https://github.com/threatthriver/bitlang">github.com/threatthriver/bitlang</a>
+  </footer>
+</body>
+</html>

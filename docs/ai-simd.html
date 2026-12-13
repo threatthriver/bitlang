@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI &amp; NEON SIMD — BitLang</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <nav class="nav">
+      <a class="brand" href="index.html">BitLang v3</a>
+      <div class="links">
+        <a href="index.html">Home</a>
+        <a href="syntax.html">Syntax</a>
+        <a href="ai-simd.html" class="active">AI &amp; SIMD</a>
+        <a href="isa.html">32-bit ISA</a>
+        <a href="examples.html">Examples</a>
+        <a href="https://github.com/threatthriver/bitlang">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <h1>AI &amp; ARM64 NEON SIMD</h1>
+    <p>BitLang exposes 128-bit ARM64 NEON vector registers (4&times; 32-bit signed lanes) directly to your code so neural network and tensor kernels run in single hardware SIMD instructions.</p>
+
+    <h2>ReLU &amp; Dot Product</h2>
+    <pre><code>vec inputs = [10, -4, 7, -9]
+vec weights = [2, 5, 3, 1]
+
+relu inputs                       // NEON smax.4s -&gt; [10, 0, 7, 0]
+print inputs
+
+let score = dot(inputs, weights)  // NEON mul.4s + addv -&gt; 41
+print score</code></pre>
+
+    <h2>Vector Math, Sum &amp; Max Pooling</h2>
+    <pre><code>vec a = [2, 4, 6, 8]
+vec b = [1, 2, 3, 4]
+
+vadd a b                          // NEON add.4s -&gt; [3, 6, 9, 12]
+vmul a b                          // NEON mul.4s -&gt; [3, 12, 27, 48]
+
+let total = sum(a)                // NEON addv -&gt; 90
+let peak = max(a)                 // NEON smaxv -&gt; 48
+print total
+print peak</code></pre>
+
+    <h2>1-Bit Binary Neural Network Primitives</h2>
+    <pre><code>set r1 170                        // 10101010
+set r2 204                        // 11001100
+xor r1 r2                         // bitwise XOR
+popcnt r3 r1                      // NEON cnt.8b + addv -&gt; 4
+out r3</code></pre>
+  </main>
+
+  <footer>
+    BitLang — MIT License &middot; <a href="https://github.com/threatthriver/bitlang">github.com/threatthriver/bitlang</a>
+  </footer>
+</body>
+</html>

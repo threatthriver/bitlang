@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>32-bit Binary ISA &amp; CLI — BitLang</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <nav class="nav">
+      <a class="brand" href="index.html">BitLang v3</a>
+      <div class="links">
+        <a href="index.html">Home</a>
+        <a href="syntax.html">Syntax</a>
+        <a href="ai-simd.html">AI &amp; SIMD</a>
+        <a href="isa.html" class="active">32-bit ISA</a>
+        <a href="examples.html">Examples</a>
+        <a href="https://github.com/threatthriver/bitlang">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <h1>32-bit Binary ISA &amp; CLI Modes</h1>
+    <p>Every instruction compiles to a fixed-width 32-bit word: <code>[31:24] opcode | [23:16] dst | [15:0] operand</code>.</p>
+
+    <h2>CLI Modes</h2>
+    <table>
+      <thead><tr><th>Command</th><th>Mode</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>./bitc file.bit</code></td><td>Compile &amp; Run</td><td>Compiles to <code>out.bin</code>, prints binary, and executes</td></tr>
+        <tr><td><code>./bitc -r out.bin</code></td><td>Binary Runner</td><td>Executes a pre-compiled 32-bit binary directly</td></tr>
+        <tr><td><code>./bitc</code></td><td>Interactive REPL</td><td>Evaluates instructions live against persistent registers</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Low-Level Instruction Set</h2>
+    <table>
+      <thead><tr><th>Instruction</th><th>Example</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>set rX imm</code></td><td><code>set r0 42</code></td><td>Load signed 16-bit immediate into <code>rX</code></td></tr>
+        <tr><td><code>mov rX rY</code></td><td><code>mov r1 r0</code></td><td>Copy <code>rY</code> to <code>rX</code></td></tr>
+        <tr><td><code>add / sub / mul</code></td><td><code>add r0 r1</code></td><td>Scalar arithmetic (register or immediate for add/sub)</td></tr>
+        <tr><td><code>jmp / jnz</code></td><td><code>jnz r2 loop</code></td><td>Unconditional / conditional jump</td></tr>
+        <tr><td><code>push / pop</code></td><td><code>push r1</code></td><td>Push/pop on the 256-slot 64-bit VM stack</td></tr>
+        <tr><td><code>call / ret</code></td><td><code>call fn</code></td><td>Subroutine call and return</td></tr>
+        <tr><td><code>out / bin</code></td><td><code>bin r0</code></td><td>Print <code>rX</code> in decimal or 32-bit binary</td></tr>
+        <tr><td><code>vfill / vset</code></td><td><code>vset v0 1 -4</code></td><td>Broadcast or set a NEON lane (<code>v0</code>–<code>v3</code>)</td></tr>
+        <tr><td><code>vadd / vmul / vrelu</code></td><td><code>vrelu v0</code></td><td>4-lane parallel NEON add, multiply, or ReLU</td></tr>
+        <tr><td><code>vdot / vout</code></td><td><code>vdot r0 v0 v1</code></td><td>4-lane NEON dot product / print vector</td></tr>
+        <tr><td><code>xor / popcnt</code></td><td><code>popcnt r3 r1</code></td><td>1-bit Binary Neural Network XOR &amp; hardware bit-count</td></tr>
+        <tr><td><code>hlt</code></td><td><code>hlt</code></td><td>Halt VM execution</td></tr>
+      </tbody>
+    </table>
+  </main>
+
+  <footer>
+    BitLang — MIT License &middot; <a href="https://github.com/threatthriver/bitlang">github.com/threatthriver/bitlang</a>
+  </footer>
+</body>
+</html>

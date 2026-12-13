@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>High-Level Syntax — BitLang</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <nav class="nav">
+      <a class="brand" href="index.html">BitLang v3</a>
+      <div class="links">
+        <a href="index.html">Home</a>
+        <a href="syntax.html" class="active">Syntax</a>
+        <a href="ai-simd.html">AI &amp; SIMD</a>
+        <a href="isa.html">32-bit ISA</a>
+        <a href="examples.html">Examples</a>
+        <a href="https://github.com/threatthriver/bitlang">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <h1>High-Level Syntax (BitLang v3)</h1>
+    <p>BitLang v3 compiles human-friendly variables, functions, loops, and conditionals directly into 32-bit binary opcodes inside <code>src/hl.s</code>.</p>
+
+    <h2>Variables &amp; Arithmetic</h2>
+    <pre><code>let x = 10
+let y = 3
+let sum = x + y
+let rem = x % y
+x = x + 1
+print sum
+print rem</code></pre>
+
+    <h2>Functions &amp; Recursion</h2>
+    <pre><code>fn square(n) {
+    return n * n
+}
+
+let sq = square(6)
+print sq   // 36</code></pre>
+
+    <h2>Conditionals (<code>if / else</code>) &amp; Loops (<code>while</code>)</h2>
+    <pre><code>let i = 1
+while i &lt;= 5 {
+    let rem = i % 2
+    if rem == 0 {
+        print 100
+    } else {
+        print i
+    }
+    i = i + 1
+}</code></pre>
+
+    <h2>Construct Reference</h2>
+    <table>
+      <thead><tr><th>Feature</th><th>Syntax</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Variables</td><td><code>let x = 10</code> / <code>x = x + 1</code></td><td>Up to 64 named 64-bit signed variables</td></tr>
+        <tr><td>Math</td><td><code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code></td><td>Signed 64-bit integer arithmetic &amp; modulo</td></tr>
+        <tr><td>Comparisons</td><td><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>==</code>, <code>!=</code></td><td>Used in <code>if</code> and <code>while</code> conditions</td></tr>
+        <tr><td>Control Flow</td><td><code>if ... { ... } else { ... }</code>, <code>while ... { ... }</code></td><td>Structured branching &amp; loops</td></tr>
+        <tr><td>Functions</td><td><code>fn name(arg) { ... }</code></td><td>Uses 256-slot 64-bit call stack (<code>call</code>/<code>ret</code>)</td></tr>
+        <tr><td>Output</td><td><code>print expr</code></td><td>Prints scalar in decimal or vector as <code>[a, b, c, d]</code></td></tr>
+      </tbody>
+    </table>
+  </main>
+
+  <footer>
+    BitLang — MIT License &middot; <a href="https://github.com/threatthriver/bitlang">github.com/threatthriver/bitlang</a>
+  </footer>
+</body>
+</html>
