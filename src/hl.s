@@ -264,6 +264,10 @@ try_compile_hl:
     ldrb w2, [x0]
     cmp w2, #'\n'
     b.eq .pr_chk_vec
+    cmp w2, #'/'
+    b.eq .pr_chk_vec
+    cmp w2, #'#'
+    b.eq .pr_chk_vec
     cbnz w2, .pr_scalar
 .pr_chk_vec:
     adrp x0, hl_name@PAGE
