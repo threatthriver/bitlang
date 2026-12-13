@@ -19,6 +19,10 @@
 .global vm_vars
 .global var_count
 .global vvar_count
+.global str_pool
+.global str_pool_len
+.global vm_arrays
+.global arr_count
 
 .align 2
 _main:
@@ -141,10 +145,14 @@ vm_vregs:    .space 64              // v0..v3 (4 * 16 bytes)
 vm_sp:       .space 8               // stack pointer index (0..255)
 var_count:   .space 8
 vvar_count:  .space 8
+arr_count:   .space 8
+str_pool_len:.space 8
 label_count: .space 8
 insn_count:  .space 8
 vm_regs:     .space 64              // r0..r7
 vm_vars:     .space 512             // 64 x 64-bit named variables
+vm_arrays:   .space 8192            // 16 arrays x 64 x 64-bit ints
+str_pool:    .space 4096            // string literal pool
 vm_stack:    .space 2048            // 256 x 64-bit stack slots
 labels_tbl:  .space (MAX_LABELS * 32)
 code_buf:    .space (MAX_INSNS * 4)

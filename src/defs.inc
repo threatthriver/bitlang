@@ -52,6 +52,11 @@
 .equ OP_DIV_REG,   0x23
 .equ OP_VSUM,      0x24
 .equ OP_MOD_REG,   0x25
+.equ OP_OUT_STR,   0x26
+.equ OP_AND_REG,   0x27
+.equ OP_OR_REG,    0x28
+.equ OP_ARR_GET,   0x29
+.equ OP_ARR_SET,   0x2A
 
 .equ OP_HLT,     0xFF
 

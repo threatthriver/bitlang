@@ -54,16 +54,39 @@ while i &lt;= 5 {
     i = i + 1
 }</code></pre>
 
+    <h2>Arrays (<code>arr</code>) &amp; <code>for</code> Loops</h2>
+    <pre><code>arr nums = [10, 20, 30, 40]
+nums[2] = 99
+
+let total = 0
+for i = 0 to 3 {
+    let val = nums[i]
+    print val
+    total = total + val
+}
+print "Total:"
+print total   // 169</code></pre>
+
+    <h2>String Output &amp; Bitwise Operators</h2>
+    <pre><code>print "Hello from BitLang!"
+let a = 12
+let b = 10
+print a &amp; b   // 8
+print a | b   // 14
+print a ^ b   // 6</code></pre>
+
     <h2>Construct Reference</h2>
     <table>
       <thead><tr><th>Feature</th><th>Syntax</th><th>Notes</th></tr></thead>
       <tbody>
         <tr><td>Variables</td><td><code>let x = 10</code> / <code>x = x + 1</code></td><td>Up to 64 named 64-bit signed variables</td></tr>
         <tr><td>Math</td><td><code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code></td><td>Signed 64-bit integer arithmetic &amp; modulo</td></tr>
+        <tr><td>Bitwise</td><td><code>&amp;</code>, <code>|</code>, <code>^</code></td><td>Bitwise AND, OR, XOR</td></tr>
+        <tr><td>Arrays</td><td><code>arr a = [...]</code>, <code>a[i]</code>, <code>a[i] = v</code></td><td>Up to 16 1D arrays of 64 64-bit integers</td></tr>
         <tr><td>Comparisons</td><td><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>==</code>, <code>!=</code></td><td>Used in <code>if</code> and <code>while</code> conditions</td></tr>
-        <tr><td>Control Flow</td><td><code>if ... { ... } else { ... }</code>, <code>while ... { ... }</code></td><td>Structured branching &amp; loops</td></tr>
+        <tr><td>Control Flow</td><td><code>if / else</code>, <code>while</code>, <code>for i = a to b</code></td><td>Structured branching &amp; loops</td></tr>
         <tr><td>Functions</td><td><code>fn name(arg) { ... }</code></td><td>Uses 256-slot 64-bit call stack (<code>call</code>/<code>ret</code>)</td></tr>
-        <tr><td>Output</td><td><code>print expr</code></td><td>Prints scalar in decimal or vector as <code>[a, b, c, d]</code></td></tr>
+        <tr><td>Output</td><td><code>print "text"</code> / <code>print expr</code></td><td>Prints strings, scalars, or vectors</td></tr>
       </tbody>
     </table>
   </main>

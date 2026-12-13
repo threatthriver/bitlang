@@ -1,0 +1,25 @@
+// full_demo.bit - Strings, for-loops, 1D arrays, and bitwise operators
+
+print "=== Arrays & For Loop ==="
+arr nums = [10, 20, 30, 40]
+nums[2] = 99
+
+let total = 0
+for i = 0 to 3 {
+    let val = nums[i]
+    print val
+    total = total + val
+}
+
+print "Total:"
+print total
+
+print "=== Bitwise Operators ==="
+let a = 12
+let b = 10
+let band = a & b
+let bor = a | b
+let bxor = a ^ b
+print band
+print bor
+print bxor

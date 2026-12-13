@@ -106,6 +106,16 @@ execute_binary:
     b.eq .vm_div_reg
     cmp w24, #OP_MOD_REG
     b.eq .vm_mod_reg
+    cmp w24, #OP_OUT_STR
+    b.eq .vm_out_str
+    cmp w24, #OP_AND_REG
+    b.eq .vm_and_reg
+    cmp w24, #OP_OR_REG
+    b.eq .vm_or_reg
+    cmp w24, #OP_ARR_GET
+    b.eq .vm_arr_get
+    cmp w24, #OP_ARR_SET
+    b.eq .vm_arr_set
     cmp w24, #OP_VSUM
     b.eq .vm_vsum
     b .vm_loop
@@ -417,6 +427,69 @@ execute_binary:
     str x0, [x20, x25, lsl #3]
     b .vm_loop
 
+.vm_out_str:
+    adrp x0, str_pool@PAGE
+    add x0, x0, str_pool@PAGEOFF
+    uxtw x1, w26
+    add x1, x0, x1                  // string start
+    mov x2, #0
+.vos_len:
+    ldrb w3, [x1, x2]
+    cbz w3, .vos_write
+    add x2, x2, #1
+    b .vos_len
+.vos_write:
+    mov x0, #1
+    mov x16, #SYS_WRITE
+    svc #0x80
+    mov w0, #'\n'
+    bl write_char_vm
+    b .vm_loop
+
+.vm_and_reg:
+    and w25, w25, #7
+    and w26, w26, #7
+    ldr x0, [x20, x25, lsl #3]
+    ldr x1, [x20, x26, lsl #3]
+    and x0, x0, x1
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_or_reg:
+    and w25, w25, #7
+    and w26, w26, #7
+    ldr x0, [x20, x25, lsl #3]
+    ldr x1, [x20, x26, lsl #3]
+    orr x0, x0, x1
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_arr_get:
+    and w26, w26, #15               // arr_id
+    ldr x1, [x20, #8]               // r1 = index
+    and x1, x1, #63
+    lsl x2, x26, #9                 // arr_id * 512
+    lsl x1, x1, #3                  // idx * 8
+    add x2, x2, x1
+    adrp x3, vm_arrays@PAGE
+    add x3, x3, vm_arrays@PAGEOFF
+    ldr x0, [x3, x2]
+    str x0, [x20, #0]               // r0 = value
+    b .vm_loop
+
+.vm_arr_set:
+    and w26, w26, #15               // arr_id
+    ldr x0, [x20, #0]               // r0 = value
+    ldr x1, [x20, #8]               // r1 = index
+    and x1, x1, #63
+    lsl x2, x26, #9
+    lsl x1, x1, #3
+    add x2, x2, x1
+    adrp x3, vm_arrays@PAGE
+    add x3, x3, vm_arrays@PAGEOFF
+    str x0, [x3, x2]
+    b .vm_loop
+
 .vm_vmax:
     and w25, w25, #7
     and w26, w26, #3
@@ -439,4 +512,15 @@ execute_binary:
 
 .vm_done:
     ldp x29, x30, [sp], #16
+    ret
+
+write_char_vm:
+    sub sp, sp, #16
+    strb w0, [sp]
+    mov x0, #1
+    mov x1, sp
+    mov x2, #1
+    mov x16, #SYS_WRITE
+    svc #0x80
+    add sp, sp, #16
     ret
