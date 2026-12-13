@@ -57,6 +57,26 @@
 .equ OP_OR_REG,    0x28
 .equ OP_ARR_GET,   0x29
 .equ OP_ARR_SET,   0x2A
+.equ OP_SHL_REG,   0x2B
+.equ OP_SHR_REG,   0x2C
+.equ OP_ABS,       0x2D
+.equ OP_SQRT,      0x2E
+.equ OP_RAND,      0x2F
+.equ OP_NEG,       0x30
+.equ OP_NOT,       0x31
+.equ OP_CLZ,       0x32
+.equ OP_RBIT,      0x33
+.equ OP_MIN2,      0x34
+.equ OP_MAX2,      0x35
+.equ OP_POW,       0x36
+.equ OP_VSUB,      0x37
+.equ OP_VMIN,      0x38
+.equ OP_VABS,      0x39
+.equ OP_VNEG,      0x3A
+.equ OP_VSCALE,    0x3B
+.equ OP_VCLAMP,    0x3C
+.equ OP_OUT_HEX,   0x3D
+.equ OP_ASSERT,    0x3E
 
 .equ OP_HLT,     0xFF
 

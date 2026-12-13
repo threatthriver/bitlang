@@ -61,6 +61,62 @@ try_compile_hl:
     bl str_eq
     cbnz x0, .hl_do_vmul
 
+    // Check "vsub", "vabs", "vneg", "vfill", "vscale", "vclamp"
+    mov x0, x21
+    adrp x1, hl_vsub@PAGE
+    add x1, x1, hl_vsub@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vsub
+
+    mov x0, x21
+    adrp x1, hl_vabs@PAGE
+    add x1, x1, hl_vabs@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vabs
+
+    mov x0, x21
+    adrp x1, hl_vneg@PAGE
+    add x1, x1, hl_vneg@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vneg
+
+    mov x0, x21
+    adrp x1, hl_vfill@PAGE
+    add x1, x1, hl_vfill@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vfill
+
+    mov x0, x21
+    adrp x1, hl_vscale@PAGE
+    add x1, x1, hl_vscale@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vscale
+
+    mov x0, x21
+    adrp x1, hl_vclamp@PAGE
+    add x1, x1, hl_vclamp@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vclamp
+
+    // Check "print_hex", "print_bin", "assert"
+    mov x0, x21
+    adrp x1, hl_print_hex@PAGE
+    add x1, x1, hl_print_hex@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_print_hex
+
+    mov x0, x21
+    adrp x1, hl_print_bin@PAGE
+    add x1, x1, hl_print_bin@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_print_bin
+
+    mov x0, x21
+    adrp x1, hl_assert@PAGE
+    add x1, x1, hl_assert@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_assert
+
     // Check "print"
     mov x0, x21
     adrp x1, hl_print@PAGE
@@ -254,6 +310,110 @@ try_compile_hl:
     b.lt .hl_handled
     mov x1, x0
     mov x0, #OP_VRELU
+    mov x2, #0
+    bl emit_word_hl
+    b .hl_handled
+
+.hl_do_vsub:
+    mov x0, x19
+    bl skip_spaces
+    adrp x1, hl_atom1@PAGE
+    add x1, x1, hl_atom1@PAGEOFF
+    bl read_ident
+    bl skip_spaces
+    adrp x1, hl_atom2@PAGE
+    add x1, x1, hl_atom2@PAGEOFF
+    bl read_ident
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    bl find_vvar
+    cmp x0, #0
+    b.lt .hl_not_handled
+    mov x22, x0
+    adrp x0, hl_atom2@PAGE
+    add x0, x0, hl_atom2@PAGEOFF
+    bl find_vvar
+    cmp x0, #0
+    b.lt .hl_not_handled
+    mov x2, x0
+    mov x1, x22
+    mov x0, #OP_VSUB
+    bl emit_word_hl
+    b .hl_handled
+
+.hl_do_vabs:
+    mov x22, #OP_VABS
+    b .hl_vunary
+.hl_do_vneg:
+    mov x22, #OP_VNEG
+.hl_vunary:
+    mov x0, x19
+    bl skip_spaces
+    adrp x1, hl_name@PAGE
+    add x1, x1, hl_name@PAGEOFF
+    bl read_ident
+    adrp x0, hl_name@PAGE
+    add x0, x0, hl_name@PAGEOFF
+    bl find_vvar
+    cmp x0, #0
+    b.lt .hl_handled
+    mov x1, x0
+    mov x0, x22
+    mov x2, #0
+    bl emit_word_hl
+    b .hl_handled
+
+.hl_do_vfill:
+    mov x22, #OP_VFILL
+    b .hl_vimm
+.hl_do_vscale:
+    mov x22, #OP_VSCALE
+    b .hl_vimm
+.hl_do_vclamp:
+    mov x22, #OP_VCLAMP
+.hl_vimm:
+    mov x0, x19
+    bl skip_spaces
+    adrp x1, hl_name@PAGE
+    add x1, x1, hl_name@PAGEOFF
+    bl read_ident
+    bl skip_spaces
+    bl parse_int
+    mov x23, x0
+    adrp x0, hl_name@PAGE
+    add x0, x0, hl_name@PAGEOFF
+    bl find_vvar
+    cmp x0, #0
+    b.lt .hl_not_handled
+    mov x1, x0
+    mov x0, x22
+    mov x2, x23
+    bl emit_word_hl
+    b .hl_handled
+
+.hl_do_print_hex:
+    mov x0, x19
+    bl compile_expr
+    mov x0, #OP_OUT_HEX
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .hl_handled
+
+.hl_do_print_bin:
+    mov x0, x19
+    bl compile_expr
+    mov x0, #OP_OUT_BIN
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .hl_handled
+
+.hl_do_assert:
+    mov x0, x19
+    bl compile_cond
+    mov x0, #OP_ASSERT
+    mov x1, #0
     mov x2, #0
     bl emit_word_hl
     b .hl_handled
@@ -798,6 +958,12 @@ compile_expr:
     bl starts_with_hl
     cbnz x0, .ce_vsum
 
+    mov x0, x19
+    adrp x1, hl_vmin_prefix@PAGE
+    add x1, x1, hl_vmin_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_vmin
+
     // Parse first atom into hl_atom1
     mov x0, x19
     adrp x1, hl_atom1@PAGE
@@ -839,7 +1005,23 @@ compile_expr:
     b.eq .ce_binop
     cmp w21, #'^'
     b.eq .ce_binop
+    cmp w21, #'<'
+    b.eq .ce_chk_shl
+    cmp w21, #'>'
+    b.eq .ce_chk_shr
     b .ce_done
+.ce_chk_shl:
+    ldrb w22, [x19, #1]
+    cmp w22, #'<'
+    b.ne .ce_done
+    add x19, x19, #1
+    b .ce_binop
+.ce_chk_shr:
+    ldrb w22, [x19, #1]
+    cmp w22, #'>'
+    b.ne .ce_done
+    add x19, x19, #1
+    b .ce_binop
 
 .ce_binop:
     add x0, x19, #1
@@ -866,7 +1048,17 @@ compile_expr:
     b.eq .ce_or
     cmp w21, #'^'
     b.eq .ce_xor
+    cmp w21, #'<'
+    b.eq .ce_shl
+    cmp w21, #'>'
+    b.eq .ce_shr
     mov x0, #OP_DIV_REG
+    b .ce_emit_op
+.ce_shl:
+    mov x0, #OP_SHL_REG
+    b .ce_emit_op
+.ce_shr:
+    mov x0, #OP_SHR_REG
     b .ce_emit_op
 .ce_and:
     mov x0, #OP_AND_REG
@@ -900,12 +1092,96 @@ compile_expr:
     adrp x1, hl_atom2@PAGE
     add x1, x1, hl_atom2@PAGEOFF
     bl read_atom
+    mov x22, x0                     // save cursor after arg1
+
+    // Check 0-arg rand()
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_rand@PAGE
+    add x1, x1, fn_rand@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_do_rand
+
+    // Load arg1 into r0 if non-empty
     adrp x0, hl_atom2@PAGE
     add x0, x0, hl_atom2@PAGEOFF
     ldrb w1, [x0]
     cbz w1, .ce_call_emit
-    mov x1, #0                      // arg into r0
+    mov x1, #0                      // arg1 into r0
     bl emit_load_atom
+
+    // Check 1-arg built-ins (abs, sqrt, neg, not, clz, rbit, popcnt)
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_abs@PAGE
+    add x1, x1, fn_abs@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_abs
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_sqrt@PAGE
+    add x1, x1, fn_sqrt@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_sqrt
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_neg@PAGE
+    add x1, x1, fn_neg@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_neg
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_not@PAGE
+    add x1, x1, fn_not@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_not
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_clz@PAGE
+    add x1, x1, fn_clz@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_clz
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_rbit@PAGE
+    add x1, x1, fn_rbit@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_rbit
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_popcnt@PAGE
+    add x1, x1, fn_popcnt@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_popcnt
+
+    // Check 2-arg built-ins (min2, max2, pow)
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_min2@PAGE
+    add x1, x1, fn_min2@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_min2
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_max2@PAGE
+    add x1, x1, fn_max2@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_max2
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    adrp x1, fn_pow@PAGE
+    add x1, x1, fn_pow@PAGEOFF
+    bl str_eq
+    cbnz x0, .ce_b_pow
+
 .ce_call_emit:
     adrp x0, hl_atom1@PAGE
     add x0, x0, hl_atom1@PAGEOFF
@@ -913,6 +1189,79 @@ compile_expr:
     mov x2, x0
     mov x0, #OP_CALL
     mov x1, #0
+    bl emit_word_hl
+    b .ce_done
+
+.ce_do_rand:
+    mov x0, #OP_RAND
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .ce_done
+.ce_b_abs:
+    mov x0, #OP_ABS
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .ce_done
+.ce_b_sqrt:
+    mov x0, #OP_SQRT
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .ce_done
+.ce_b_neg:
+    mov x0, #OP_NEG
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .ce_done
+.ce_b_not:
+    mov x0, #OP_NOT
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .ce_done
+.ce_b_clz:
+    mov x0, #OP_CLZ
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .ce_done
+.ce_b_rbit:
+    mov x0, #OP_RBIT
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .ce_done
+.ce_b_popcnt:
+    mov x0, #OP_POPCNT
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .ce_done
+
+.ce_b_min2:
+    mov x21, #OP_MIN2
+    b .ce_b2_load
+.ce_b_max2:
+    mov x21, #OP_MAX2
+    b .ce_b2_load
+.ce_b_pow:
+    mov x21, #OP_POW
+.ce_b2_load:
+    mov x0, x22
+    bl skip_seps
+    adrp x1, hl_atom2@PAGE
+    add x1, x1, hl_atom2@PAGEOFF
+    bl read_atom
+    adrp x0, hl_atom2@PAGE
+    add x0, x0, hl_atom2@PAGEOFF
+    mov x1, #1                      // arg2 into r1
+    bl emit_load_atom
+    mov x0, x21
+    mov x1, #0
+    mov x2, #0
     bl emit_word_hl
     b .ce_done
 
@@ -967,6 +1316,10 @@ compile_expr:
     b .ce_vred
 .ce_vsum:
     mov x21, #OP_VSUM
+    b .ce_vred
+.ce_vmin:
+    add x19, x19, #1                // "vmin(" is 5 chars, .ce_vred skips 4
+    mov x21, #OP_VMIN
 .ce_vred:
     add x0, x19, #4                 // skip "max(" or "sum("
     bl skip_spaces
@@ -1514,7 +1867,16 @@ hl_vec:        .asciz "vec"
 hl_relu:       .asciz "relu"
 hl_vadd:       .asciz "vadd"
 hl_vmul:       .asciz "vmul"
+hl_vsub:       .asciz "vsub"
+hl_vabs:       .asciz "vabs"
+hl_vneg:       .asciz "vneg"
+hl_vfill:      .asciz "vfill"
+hl_vscale:     .asciz "vscale"
+hl_vclamp:     .asciz "vclamp"
 hl_print:      .asciz "print"
+hl_print_hex:  .asciz "print_hex"
+hl_print_bin:  .asciz "print_bin"
+hl_assert:     .asciz "assert"
 hl_if:         .asciz "if"
 hl_else:       .asciz "else"
 hl_while:      .asciz "while"
@@ -1526,6 +1888,18 @@ hl_rbrace:     .asciz "}"
 hl_dot_prefix: .asciz "dot("
 hl_max_prefix: .asciz "max("
 hl_sum_prefix: .asciz "sum("
+hl_vmin_prefix:.asciz "vmin("
+fn_abs:        .asciz "abs"
+fn_sqrt:       .asciz "sqrt"
+fn_neg:        .asciz "neg"
+fn_not:        .asciz "not"
+fn_clz:        .asciz "clz"
+fn_rbit:       .asciz "rbit"
+fn_popcnt:     .asciz "popcnt"
+fn_rand:       .asciz "rand"
+fn_min2:       .asciz "min2"
+fn_max2:       .asciz "max2"
+fn_pow:        .asciz "pow"
 
 .section __DATA,__bss
 .align 3

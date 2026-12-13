@@ -23,6 +23,7 @@
 .global str_pool_len
 .global vm_arrays
 .global arr_count
+.global prng_state
 
 .align 2
 _main:
@@ -131,6 +132,8 @@ file_error:
     svc #0x80
 
 .section __DATA,__data
+.align 3
+prng_state: .quad 0x123456789abcdef0
 flag_run: .asciz "-r"
 
 .align 3

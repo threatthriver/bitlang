@@ -1,0 +1,76 @@
+// mega_demo.bit - 23 Math, Bitwise, NEON SIMD & Control Features
+
+print "=== Math & Built-ins ==="
+let a = abs(-42)
+assert a == 42
+print a
+
+let s = sqrt(144)
+assert s == 12
+print s
+
+let p = pow(2, 10)
+assert p == 1024
+print p
+
+let mn = min2(17, 9)
+let mx = max2(17, 9)
+assert mn == 9
+assert mx == 17
+print mn
+print mx
+
+let n = neg(5)
+assert n == -5
+print n
+
+let r = rand()
+print r
+
+print "=== Shifts & Bit Ops ==="
+let shl = 3 << 4
+let shr = 64 >> 2
+assert shl == 48
+assert shr == 16
+print shl
+print shr
+
+let pc = popcnt(255)
+assert pc == 8
+print pc
+
+let lz = clz(1)
+assert lz == 63
+print lz
+
+let inv = not(0)
+print inv
+
+let rb = rbit(1)
+print_hex rb
+print_bin 21
+
+print "=== NEON AI / Tensor Ops ==="
+vec v = [-15, 25, -3, 12]
+vabs v
+print v             // [15, 25, 3, 12]
+
+vscale v 2
+print v             // [30, 50, 6, 24]
+
+vclamp v 25
+print v             // [25, 25, 6, 24]
+
+let vlow = vmin(v)
+assert vlow == 6
+print vlow
+
+vec d = [5, 5, 5, 5]
+vsub v d
+print v             // [20, 20, 1, 19]
+
+vneg v
+print v             // [-20, -20, -1, -19]
+
+vfill d 7
+print d             // [7, 7, 7, 7]

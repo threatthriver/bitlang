@@ -81,7 +81,9 @@ print a ^ b   // 6</code></pre>
       <tbody>
         <tr><td>Variables</td><td><code>let x = 10</code> / <code>x = x + 1</code></td><td>Up to 64 named 64-bit signed variables</td></tr>
         <tr><td>Math</td><td><code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code></td><td>Signed 64-bit integer arithmetic &amp; modulo</td></tr>
-        <tr><td>Bitwise</td><td><code>&amp;</code>, <code>|</code>, <code>^</code></td><td>Bitwise AND, OR, XOR</td></tr>
+        <tr><td>Built-in Math</td><td><code>abs(x)</code>, <code>sqrt(x)</code>, <code>pow(a,b)</code>, <code>min2(a,b)</code>, <code>max2(a,b)</code>, <code>neg(x)</code>, <code>rand()</code></td><td>Hardware integer sqrt, fast exponentiation, xorshift64 PRNG</td></tr>
+        <tr><td>Bitwise &amp; Shifts</td><td><code>&amp;</code>, <code>|</code>, <code>^</code>, <code>&lt;&lt;</code>, <code>&gt;&gt;</code>, <code>not(x)</code>, <code>clz(x)</code>, <code>rbit(x)</code>, <code>popcnt(x)</code></td><td>Hardware ARM64 bit-level instructions</td></tr>
+        <tr><td>Output &amp; Assert</td><td><code>print</code>, <code>print_hex</code>, <code>print_bin</code>, <code>assert cond</code></td><td>Text, decimal, hex, binary output &amp; runtime assertions</td></tr>
         <tr><td>Arrays</td><td><code>arr a = [...]</code>, <code>a[i]</code>, <code>a[i] = v</code></td><td>Up to 16 1D arrays of 64 64-bit integers</td></tr>
         <tr><td>Comparisons</td><td><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>==</code>, <code>!=</code></td><td>Used in <code>if</code> and <code>while</code> conditions</td></tr>
         <tr><td>Control Flow</td><td><code>if / else</code>, <code>while</code>, <code>for i = a to b</code></td><td>Structured branching &amp; loops</td></tr>

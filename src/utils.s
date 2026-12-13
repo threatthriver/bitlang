@@ -12,6 +12,7 @@
 .global parse_int
 .global find_label
 .global print_u32_bin
+.global print_u64_hex
 .global print_s64_dec
 .global print_vec4
 
@@ -279,4 +280,35 @@ print_vec4:
     bl write_char
 
     ldp x29, x30, [sp], #32
+    ret
+
+print_u64_hex:
+    sub sp, sp, #32
+    mov x1, sp
+    mov w2, #'0'
+    strb w2, [x1], #1
+    mov w2, #'x'
+    strb w2, [x1], #1
+    mov w2, #60
+.puh_loop:
+    lsr x3, x0, x2
+    and x3, x3, #0xf
+    cmp x3, #10
+    b.lt .puh_dig
+    add x3, x3, #('a' - 10)
+    b .puh_store
+.puh_dig:
+    add x3, x3, #'0'
+.puh_store:
+    strb w3, [x1], #1
+    subs w2, w2, #4
+    b.ge .puh_loop
+    mov w3, #'\n'
+    strb w3, [x1]
+    mov x0, #1
+    mov x1, sp
+    mov x2, #19
+    mov x16, #SYS_WRITE
+    svc #0x80
+    add sp, sp, #32
     ret

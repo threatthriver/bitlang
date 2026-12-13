@@ -118,6 +118,46 @@ execute_binary:
     b.eq .vm_arr_set
     cmp w24, #OP_VSUM
     b.eq .vm_vsum
+    cmp w24, #OP_SHL_REG
+    b.eq .vm_shl_reg
+    cmp w24, #OP_SHR_REG
+    b.eq .vm_shr_reg
+    cmp w24, #OP_ABS
+    b.eq .vm_abs
+    cmp w24, #OP_SQRT
+    b.eq .vm_sqrt
+    cmp w24, #OP_RAND
+    b.eq .vm_rand
+    cmp w24, #OP_NEG
+    b.eq .vm_neg
+    cmp w24, #OP_NOT
+    b.eq .vm_not
+    cmp w24, #OP_CLZ
+    b.eq .vm_clz
+    cmp w24, #OP_RBIT
+    b.eq .vm_rbit
+    cmp w24, #OP_MIN2
+    b.eq .vm_min2
+    cmp w24, #OP_MAX2
+    b.eq .vm_max2
+    cmp w24, #OP_POW
+    b.eq .vm_pow
+    cmp w24, #OP_VSUB
+    b.eq .vm_vsub
+    cmp w24, #OP_VMIN
+    b.eq .vm_vmin
+    cmp w24, #OP_VABS
+    b.eq .vm_vabs
+    cmp w24, #OP_VNEG
+    b.eq .vm_vneg
+    cmp w24, #OP_VSCALE
+    b.eq .vm_vscale
+    cmp w24, #OP_VCLAMP
+    b.eq .vm_vclamp
+    cmp w24, #OP_OUT_HEX
+    b.eq .vm_out_hex
+    cmp w24, #OP_ASSERT
+    b.eq .vm_assert
     b .vm_loop
 
 .vm_set_imm:
@@ -509,6 +549,221 @@ execute_binary:
     smov x1, v0.s[0]
     str x1, [x20, x25, lsl #3]
     b .vm_loop
+
+.vm_shl_reg:
+    and w25, w25, #7
+    and w26, w26, #7
+    ldr x0, [x20, x25, lsl #3]
+    ldr x1, [x20, x26, lsl #3]
+    lsl x0, x0, x1
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_shr_reg:
+    and w25, w25, #7
+    and w26, w26, #7
+    ldr x0, [x20, x25, lsl #3]
+    ldr x1, [x20, x26, lsl #3]
+    asr x0, x0, x1
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_abs:
+    and w25, w25, #7
+    ldr x0, [x20, x25, lsl #3]
+    cmp x0, #0
+    b.ge .vabs_ok
+    neg x0, x0
+.vabs_ok:
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_sqrt:
+    // Integer sqrt(r0) -> r0
+    and w25, w25, #7
+    ldr x0, [x20, x25, lsl #3]
+    cmp x0, #0
+    b.le .vsq_zero
+    mov x1, #0                      // res = 0
+    mov x2, #1                      // bit = 1 << 30
+    lsl x2, x2, #30
+.vsq_shift:
+    cmp x2, x0
+    b.le .vsq_loop
+    lsr x2, x2, #2
+    b .vsq_shift
+.vsq_loop:
+    cbz x2, .vsq_done
+    add x3, x1, x2
+    cmp x0, x3
+    b.lt .vsq_else
+    sub x0, x0, x3
+    lsr x1, x1, #1
+    add x1, x1, x2
+    b .vsq_next
+.vsq_else:
+    lsr x1, x1, #1
+.vsq_next:
+    lsr x2, x2, #2
+    b .vsq_loop
+.vsq_done:
+    str x1, [x20, x25, lsl #3]
+    b .vm_loop
+.vsq_zero:
+    str xzr, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_rand:
+    // xorshift64 PRNG -> r[dst] (masked to positive 31-bit)
+    and w25, w25, #7
+    adrp x1, prng_state@PAGE
+    add x1, x1, prng_state@PAGEOFF
+    ldr x0, [x1]
+    eor x0, x0, x0, lsl #13
+    eor x0, x0, x0, lsr #7
+    eor x0, x0, x0, lsl #17
+    str x0, [x1]
+    mov x2, #0x7fffffff
+    and x0, x0, x2
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_neg:
+    and w25, w25, #7
+    ldr x0, [x20, x25, lsl #3]
+    neg x0, x0
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_not:
+    and w25, w25, #7
+    ldr x0, [x20, x25, lsl #3]
+    mvn x0, x0
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_clz:
+    and w25, w25, #7
+    ldr x0, [x20, x25, lsl #3]
+    clz x0, x0
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_rbit:
+    and w25, w25, #7
+    ldr x0, [x20, x25, lsl #3]
+    rbit x0, x0
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_min2:
+    ldr x0, [x20, #0]
+    ldr x1, [x20, #8]
+    cmp x0, x1
+    csel x0, x0, x1, le
+    str x0, [x20, #0]
+    b .vm_loop
+
+.vm_max2:
+    ldr x0, [x20, #0]
+    ldr x1, [x20, #8]
+    cmp x0, x1
+    csel x0, x0, x1, ge
+    str x0, [x20, #0]
+    b .vm_loop
+
+.vm_pow:
+    // r0 = r0 ** r1 (r1 >= 0)
+    ldr x0, [x20, #0]               // base
+    ldr x1, [x20, #8]               // exp
+    mov x2, #1                      // acc
+.vpow_loop:
+    cmp x1, #0
+    b.le .vpow_done
+    tst x1, #1
+    b.eq .vpow_even
+    mul x2, x2, x0
+.vpow_even:
+    mul x0, x0, x0
+    lsr x1, x1, #1
+    b .vpow_loop
+.vpow_done:
+    str x2, [x20, #0]
+    b .vm_loop
+
+.vm_vsub:
+    and w25, w25, #3
+    and w26, w26, #3
+    add x0, x27, x25, lsl #4
+    add x1, x27, x26, lsl #4
+    ldr q0, [x0]
+    ldr q1, [x1]
+    sub v0.4s, v0.4s, v1.4s
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vmin:
+    and w25, w25, #7
+    and w26, w26, #3
+    add x0, x27, x26, lsl #4
+    ldr q0, [x0]
+    sminv s0, v0.4s
+    smov x1, v0.s[0]
+    str x1, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_vabs:
+    and w25, w25, #3
+    add x0, x27, x25, lsl #4
+    ldr q0, [x0]
+    abs v0.4s, v0.4s
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vneg:
+    and w25, w25, #3
+    add x0, x27, x25, lsl #4
+    ldr q0, [x0]
+    neg v0.4s, v0.4s
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vscale:
+    and w25, w25, #3
+    sxth w0, w26
+    dup v1.4s, w0
+    add x1, x27, x25, lsl #4
+    ldr q0, [x1]
+    mul v0.4s, v0.4s, v1.4s
+    str q0, [x1]
+    b .vm_loop
+
+.vm_vclamp:
+    // Clamp all 4 lanes to [-imm, +imm]
+    and w25, w25, #3
+    sxth w0, w26
+    dup v1.4s, w0                   // +max
+    neg w1, w0
+    dup v2.4s, w1                   // -min
+    add x2, x27, x25, lsl #4
+    ldr q0, [x2]
+    smin v0.4s, v0.4s, v1.4s
+    smax v0.4s, v0.4s, v2.4s
+    str q0, [x2]
+    b .vm_loop
+
+.vm_out_hex:
+    and w25, w25, #7
+    ldr x0, [x20, x25, lsl #3]
+    bl print_u64_hex
+    b .vm_loop
+
+.vm_assert:
+    ldr x0, [x20, #0]
+    cbnz x0, .vm_loop
+    mov x0, #1
+    mov x16, #SYS_EXIT
+    svc #0x80
 
 .vm_done:
     ldp x29, x30, [sp], #16

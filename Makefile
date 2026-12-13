@@ -17,6 +17,7 @@ test: $(TARGET)
 	./$(TARGET) examples/tensor_pool.bit
 	./$(TARGET) examples/algo_demo.bit
 	./$(TARGET) examples/full_demo.bit
+	./$(TARGET) examples/mega_demo.bit
 	./$(TARGET) -r out.bin
 
 clean:

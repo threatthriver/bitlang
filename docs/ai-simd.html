@@ -35,17 +35,22 @@ print inputs
 let score = dot(inputs, weights)  // NEON mul.4s + addv -&gt; 41
 print score</code></pre>
 
-    <h2>Vector Math, Sum &amp; Max Pooling</h2>
-    <pre><code>vec a = [2, 4, 6, 8]
+    <h2>Vector Math, Scaling, Clamping &amp; Reductions</h2>
+    <pre><code>vec a = [-15, 25, -3, 12]
+vabs a                            // NEON abs.4s -&gt; [15, 25, 3, 12]
+vscale a 2                        // NEON mul.4s -&gt; [30, 50, 6, 24]
+vclamp a 25                       // NEON smin/smax -&gt; [25, 25, 6, 24]
+vneg a                            // NEON neg.4s -&gt; [-25, -25, -6, -24]
+
 vec b = [1, 2, 3, 4]
+vadd a b                          // NEON add.4s
+vsub a b                          // NEON sub.4s
+vmul a b                          // NEON mul.4s
+vfill b 7                         // Broadcast 7 to all 4 lanes
 
-vadd a b                          // NEON add.4s -&gt; [3, 6, 9, 12]
-vmul a b                          // NEON mul.4s -&gt; [3, 12, 27, 48]
-
-let total = sum(a)                // NEON addv -&gt; 90
-let peak = max(a)                 // NEON smaxv -&gt; 48
-print total
-print peak</code></pre>
+let total = sum(a)                // NEON addv
+let peak = max(a)                 // NEON smaxv
+let low = vmin(a)                 // NEON sminv</code></pre>
 
     <h2>1-Bit Binary Neural Network Primitives</h2>
     <pre><code>set r1 170                        // 10101010
