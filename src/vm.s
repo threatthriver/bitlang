@@ -104,6 +104,8 @@ execute_binary:
     b.eq .vm_cmp_ne
     cmp w24, #OP_DIV_REG
     b.eq .vm_div_reg
+    cmp w24, #OP_MOD_REG
+    b.eq .vm_mod_reg
     cmp w24, #OP_VSUM
     b.eq .vm_vsum
     b .vm_loop
@@ -401,6 +403,17 @@ execute_binary:
     ldr x1, [x20, x26, lsl #3]
     cbz x1, .vm_loop
     sdiv x0, x0, x1
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_mod_reg:
+    and w25, w25, #7
+    and w26, w26, #7
+    ldr x0, [x20, x25, lsl #3]
+    ldr x1, [x20, x26, lsl #3]
+    cbz x1, .vm_loop
+    sdiv x2, x0, x1
+    msub x0, x2, x1, x0
     str x0, [x20, x25, lsl #3]
     b .vm_loop
 

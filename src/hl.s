@@ -393,6 +393,14 @@ try_compile_hl:
 // } (close block)
 // -----------------------------------------------------------------------------
 .hl_close_brace:
+    // Check if followed by "else {"
+    mov x0, x19
+    bl skip_spaces
+    adrp x1, hl_else@PAGE
+    add x1, x1, hl_else@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .cb_else
+
     bl pop_ctrl                     // x0=type, x1=addr1, x2=addr2
     cmp x0, #1
     b.eq .cb_if
@@ -400,6 +408,24 @@ try_compile_hl:
     b.eq .cb_while
     cmp x0, #3
     b.eq .cb_fn
+    cmp x0, #4
+    b.eq .cb_if
+    b .hl_handled
+.cb_else:
+    bl pop_ctrl                     // pop IF (x1 = if_false_pc)
+    mov x22, x1
+    mov x23, x20                    // else_skip_pc
+    mov x0, #OP_JMP
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    mov x0, x22
+    mov x1, x20
+    bl patch_jump
+    mov x0, #4                      // type = ELSE
+    mov x1, x23
+    mov x2, #0
+    bl push_ctrl
     b .hl_handled
 .cb_if:
     mov x0, x1
@@ -488,7 +514,7 @@ compile_expr:
     mov x1, #0
     bl emit_load_atom
 
-    // Check if followed by binary operator (+, -, *, /)
+    // Check if followed by binary operator (+, -, *, /, %)
     ldrb w21, [x19]
     cmp w21, #'+'
     b.eq .ce_binop
@@ -497,6 +523,8 @@ compile_expr:
     cmp w21, #'*'
     b.eq .ce_binop
     cmp w21, #'/'
+    b.eq .ce_binop
+    cmp w21, #'%'
     b.eq .ce_binop
     b .ce_done
 
@@ -517,7 +545,12 @@ compile_expr:
     b.eq .ce_sub
     cmp w21, #'*'
     b.eq .ce_mul
+    cmp w21, #'%'
+    b.eq .ce_mod
     mov x0, #OP_DIV_REG
+    b .ce_emit_op
+.ce_mod:
+    mov x0, #OP_MOD_REG
     b .ce_emit_op
 .ce_add:
     mov x0, #OP_ADD_REG
@@ -1064,6 +1097,7 @@ hl_vadd:       .asciz "vadd"
 hl_vmul:       .asciz "vmul"
 hl_print:      .asciz "print"
 hl_if:         .asciz "if"
+hl_else:       .asciz "else"
 hl_while:      .asciz "while"
 hl_fn:         .asciz "fn"
 hl_return:     .asciz "return"

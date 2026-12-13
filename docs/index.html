@@ -119,9 +119,11 @@ if sum == 15 {
       <thead><tr><th>Feature</th><th>Syntax</th><th>Notes</th></tr></thead>
       <tbody>
         <tr><td>Variables</td><td><code>let x = 10</code> / <code>x = x + 1</code></td><td>Up to 64 named 64-bit signed variables</td></tr>
-        <tr><td>Math</td><td><code>a + b</code>, <code>a - b</code>, <code>a * b</code>, <code>a / b</code></td><td>Signed 64-bit integer arithmetic</td></tr>
+        <tr><td>Math</td><td><code>a + b</code>, <code>a - b</code>, <code>a * b</code>, <code>a / b</code>, <code>a % b</code></td><td>Signed 64-bit integer arithmetic &amp; modulo</td></tr>
+        <tr><td>Control Flow</td><td><code>if ... { ... } else { ... }</code>, <code>while ... { ... }</code></td><td>Structured conditionals, else branches &amp; loops</td></tr>
         <tr><td>Comparisons</td><td><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>==</code>, <code>!=</code></td><td>Used in <code>if</code> and <code>while</code> conditions</td></tr>
         <tr><td>Functions</td><td><code>fn name(arg) { ... }</code></td><td>Supports recursion &amp; <code>return</code> via 64-bit call stack</td></tr>
+        <tr><td>Vectors &amp; AI</td><td><code>vec</code>, <code>relu</code>, <code>vadd</code>, <code>vmul</code>, <code>dot()</code>, <code>sum()</code>, <code>max()</code></td><td>Hardware 128-bit ARM64 NEON SIMD operations</td></tr>
         <tr><td>Output</td><td><code>print expr</code></td><td>Prints scalars in decimal or vectors as <code>[a, b, c, d]</code></td></tr>
       </tbody>
     </table>

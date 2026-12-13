@@ -17,7 +17,6 @@ print n2
 // Classification decision
 if n1 > n2 {
     print 1
-}
-if n2 >= n1 {
+} else {
     print 2
 }

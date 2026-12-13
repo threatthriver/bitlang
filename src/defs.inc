@@ -51,6 +51,7 @@
 .equ OP_CMP_NE,    0x22
 .equ OP_DIV_REG,   0x23
 .equ OP_VSUM,      0x24
+.equ OP_MOD_REG,   0x25
 
 .equ OP_HLT,     0xFF
 

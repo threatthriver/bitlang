@@ -1,0 +1,26 @@
+// algo_demo.bit - Algorithms & NEON Vector Math in BitLang v3
+
+// 1. Modulo (%) + if/else parity check
+let i = 1
+while i <= 5 {
+    let rem = i % 2
+    if rem == 0 {
+        print 100
+    } else {
+        print i
+    }
+    i = i + 1
+}
+
+// 2. High-level NEON vector math: vadd, vmul, sum(), max()
+vec a = [2, 4, 6, 8]
+vec b = [1, 2, 3, 4]
+vadd a b
+print a             // [3, 6, 9, 12]
+vmul a b
+print a             // [3, 12, 27, 48]
+
+let total = sum(a)
+let peak = max(a)
+print total         // 90
+print peak          // 48
