@@ -15,6 +15,7 @@
   - `vrelu` — Hardware ReLU activation (`smax.4s`)
   - `vdot` — Hardware 4-lane dot product (`mul.4s` + `addv`)
   - `vmax` / `vsum` — Hardware 4-lane max & sum pooling (`smaxv` / `addv`)
+  - `vargmax` / `vargmin` — Hardware 4-lane NEON argmax/argmin index (`0..3`)
   - `vout` — Print 4-lane vector
 - **1-Bit Binary Neural Network Ops:** `xor` (`eor`) and hardware NEON `popcnt` (`cnt.8b` + `addv`).
 
@@ -35,6 +36,7 @@ bitlang/
 │   └── utils.s          # String, parsing, label lookup & print helpers
 └── examples/
     ├── modern.bit       # High-level BitLang v3 demo (fn, while, if, vec, relu, dot)
+    ├── argmax_demo.bit  # NEON argmax() & argmin() 4-class classifier demo
     ├── neural_layer.bit # 2-neuron ReLU classifier using NEON dot products
     ├── tensor_pool.bit  # Residual bias, gating, ReLU & NEON max/sum pooling demo
     ├── demo.bit         # Low-level Fibonacci sequence example
@@ -71,6 +73,7 @@ print inputs             // [11, 0, 5, 0]
 let score = dot(inputs, weights)
 let peak = max(inputs)   // 11 (NEON smaxv)
 let total = sum(inputs)  // 16 (NEON addv)
+let cls = argmax(inputs) // 0 (NEON smaxv + cmeq)
 print score              // 37
 ```
 
@@ -117,6 +120,8 @@ clang -arch arm64 -o bitc src/*.s
 | `vdot rX vY vZ` | `vdot r0 v0 v1` | Hardware 4-lane dot product into `rX` |
 | `vmax rX vY` | `vmax r0 v0` | Hardware 4-lane horizontal max (`smaxv`) into `rX` |
 | `vsum rX vY` | `vsum r0 v0` | Hardware 4-lane horizontal sum (`addv`) into `rX` |
+| `vargmax rX vY` | `vargmax r0 v0` | Hardware 4-lane argmax index (`0..3`) into `rX` |
+| `vargmin rX vY` | `vargmin r0 v0` | Hardware 4-lane argmin index (`0..3`) into `rX` |
 | `vout vX` | `vout v0` | Print all 4 lanes of `vX` |
 | `xor rX rY` | `xor r1 r2` | Bitwise XOR |
 | `popcnt rX rY` | `popcnt r3 r1` | Hardware bit population count |

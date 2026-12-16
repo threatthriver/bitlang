@@ -170,6 +170,10 @@ execute_binary:
     b.eq .vm_sign
     cmp w24, #OP_CLOCK
     b.eq .vm_clock
+    cmp w24, #OP_VARGMAX
+    b.eq .vm_vargmax
+    cmp w24, #OP_VARGMIN
+    b.eq .vm_vargmin
     b .vm_loop
 
 .vm_set_imm:
@@ -873,6 +877,44 @@ execute_binary:
     and w25, w25, #7
     mrs x0, cntvct_el0
     str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_vargmax:
+    and w25, w25, #7
+    and w26, w26, #3
+    add x0, x27, x26, lsl #4
+    ldr q0, [x0]
+    smaxv s1, v0.4s
+    b .varg_find
+
+.vm_vargmin:
+    and w25, w25, #7
+    and w26, w26, #3
+    add x0, x27, x26, lsl #4
+    ldr q0, [x0]
+    sminv s1, v0.4s
+
+.varg_find:
+    dup v1.4s, v1.s[0]
+    cmeq v0.4s, v0.4s, v1.4s
+    umov w2, v0.s[0]
+    cbnz w2, .varg_0
+    umov w2, v0.s[1]
+    cbnz w2, .varg_1
+    umov w2, v0.s[2]
+    cbnz w2, .varg_2
+    mov x1, #3
+    b .varg_store
+.varg_0:
+    mov x1, #0
+    b .varg_store
+.varg_1:
+    mov x1, #1
+    b .varg_store
+.varg_2:
+    mov x1, #2
+.varg_store:
+    str x1, [x20, x25, lsl #3]
     b .vm_loop
 
 .vm_done:

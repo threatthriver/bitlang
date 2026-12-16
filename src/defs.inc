@@ -83,6 +83,8 @@
 .equ OP_FIB,       0x42
 .equ OP_SIGN,      0x43
 .equ OP_CLOCK,     0x44
+.equ OP_VARGMAX,   0x45
+.equ OP_VARGMIN,   0x46
 
 .equ OP_HLT,     0xFF
 

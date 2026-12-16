@@ -1,0 +1,37 @@
+// argmax_demo.bit - NEON SIMD argmax() & argmin() 4-class classifier demo
+
+print "=== NEON Argmax / Argmin Demo ==="
+
+vec logits = [12, 47, -5, 31]
+vec bias = [3, -2, 10, 5]
+vadd logits, bias
+// logits is now [15, 45, 5, 36]
+print logits
+
+let pred_class = argmax(logits)
+let min_class = argmin(logits)
+let top_score = max(logits)
+let low_score = vmin(logits)
+
+assert pred_class == 1
+assert min_class == 2
+assert top_score == 45
+assert low_score == 5
+
+print "Predicted class (argmax):"
+print pred_class
+print "Lowest class (argmin):"
+print min_class
+
+// ReLU + scaling + argmax on negative-heavy activations
+vec raw = [-20, -4, -12, -1]
+relu raw
+vadd raw, bias
+// raw is now [3, -2, 10, 5] -> argmax=2, argmin=1
+print raw
+let p2 = argmax(raw)
+let m2 = argmin(raw)
+assert p2 == 2
+assert m2 == 1
+print p2
+print m2

@@ -1070,6 +1070,18 @@ compile_expr:
     bl starts_with_hl
     cbnz x0, .ce_vmin
 
+    mov x0, x19
+    adrp x1, hl_argmax_prefix@PAGE
+    add x1, x1, hl_argmax_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_vargmax
+
+    mov x0, x19
+    adrp x1, hl_argmin_prefix@PAGE
+    add x1, x1, hl_argmin_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_vargmin
+
     // Parse first atom into hl_atom1
     mov x0, x19
     adrp x1, hl_atom1@PAGE
@@ -1498,6 +1510,14 @@ compile_expr:
 .ce_vmin:
     add x19, x19, #1                // "vmin(" is 5 chars, .ce_vred skips 4
     mov x21, #OP_VMIN
+    b .ce_vred
+.ce_vargmax:
+    add x19, x19, #3                // "argmax(" is 7 chars, .ce_vred skips 4
+    mov x21, #OP_VARGMAX
+    b .ce_vred
+.ce_vargmin:
+    add x19, x19, #3                // "argmin(" is 7 chars, .ce_vred skips 4
+    mov x21, #OP_VARGMIN
 .ce_vred:
     add x0, x19, #4                 // skip "max(" or "sum("
     bl skip_spaces
@@ -2212,6 +2232,8 @@ hl_dot_prefix: .asciz "dot("
 hl_max_prefix: .asciz "max("
 hl_sum_prefix: .asciz "sum("
 hl_vmin_prefix:.asciz "vmin("
+hl_argmax_prefix:.asciz "argmax("
+hl_argmin_prefix:.asciz "argmin("
 fn_abs:        .asciz "abs"
 fn_sqrt:       .asciz "sqrt"
 fn_neg:        .asciz "neg"

@@ -49,6 +49,7 @@
         <tr><td><code>vfill / vset</code></td><td><code>vset v0 1 -4</code></td><td>Broadcast or set a NEON lane (<code>v0</code>–<code>v3</code>)</td></tr>
         <tr><td><code>vadd / vmul / vrelu</code></td><td><code>vrelu v0</code></td><td>4-lane parallel NEON add, multiply, or ReLU</td></tr>
         <tr><td><code>vdot / vout</code></td><td><code>vdot r0 v0 v1</code></td><td>4-lane NEON dot product / print vector</td></tr>
+        <tr><td><code>vargmax / vargmin</code></td><td><code>vargmax r0 v0</code></td><td>4-lane NEON argmax / argmin lane index (<code>0..3</code>)</td></tr>
         <tr><td><code>xor / popcnt</code></td><td><code>popcnt r3 r1</code></td><td>1-bit Binary Neural Network XOR &amp; hardware bit-count</td></tr>
         <tr><td><code>hlt</code></td><td><code>hlt</code></td><td>Halt VM execution</td></tr>
       </tbody>

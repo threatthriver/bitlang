@@ -50,7 +50,9 @@ vfill b 7                         // Broadcast 7 to all 4 lanes
 
 let total = sum(a)                // NEON addv
 let peak = max(a)                 // NEON smaxv
-let low = vmin(a)                 // NEON sminv</code></pre>
+let low = vmin(a)                 // NEON sminv
+let top_idx = argmax(a)           // NEON smaxv + cmeq -> lane 0..3
+let low_idx = argmin(a)           // NEON sminv + cmeq -> lane 0..3</code></pre>
 
     <h2>1-Bit Binary Neural Network Primitives</h2>
     <pre><code>set r1 170                        // 10101010
