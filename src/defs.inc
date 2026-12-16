@@ -85,8 +85,10 @@
 .equ OP_CLOCK,     0x44
 .equ OP_VARGMAX,   0x45
 .equ OP_VARGMIN,   0x46
+.equ OP_VGET,      0x47
+.equ OP_VDIST2,    0x48
 
 .equ OP_HLT,     0xFF
 
-.equ MAX_INSNS,  256
-.equ MAX_LABELS, 64
+.equ MAX_INSNS,  2048
+.equ MAX_LABELS, 256

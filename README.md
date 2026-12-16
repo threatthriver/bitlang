@@ -16,6 +16,8 @@
   - `vdot` — Hardware 4-lane dot product (`mul.4s` + `addv`)
   - `vmax` / `vsum` — Hardware 4-lane max & sum pooling (`smaxv` / `addv`)
   - `vargmax` / `vargmin` — Hardware 4-lane NEON argmax/argmin index (`0..3`)
+  - `vget` — Extract an individual 32-bit signed lane (`0..3`) from a NEON vector
+  - `vdist2` — Hardware 4-lane squared Euclidean (L2) distance (`sub.4s` + `mul.4s` + `addv`)
   - `vout` — Print 4-lane vector
 - **1-Bit Binary Neural Network Ops:** `xor` (`eor`) and hardware NEON `popcnt` (`cnt.8b` + `addv`).
 
@@ -37,6 +39,7 @@ bitlang/
 └── examples/
     ├── modern.bit       # High-level BitLang v3 demo (fn, while, if, vec, relu, dot)
     ├── argmax_demo.bit  # NEON argmax() & argmin() 4-class classifier demo
+    ├── knn_vget_demo.bit# NEON vdist2() L2 distance & vget() lane extraction demo
     ├── neural_layer.bit # 2-neuron ReLU classifier using NEON dot products
     ├── tensor_pool.bit  # Residual bias, gating, ReLU & NEON max/sum pooling demo
     ├── demo.bit         # Low-level Fibonacci sequence example
@@ -122,6 +125,8 @@ clang -arch arm64 -o bitc src/*.s
 | `vsum rX vY` | `vsum r0 v0` | Hardware 4-lane horizontal sum (`addv`) into `rX` |
 | `vargmax rX vY` | `vargmax r0 v0` | Hardware 4-lane argmax index (`0..3`) into `rX` |
 | `vargmin rX vY` | `vargmin r0 v0` | Hardware 4-lane argmin index (`0..3`) into `rX` |
+| `vget rX vY lane` | `vget r0 v0 2` | Extract lane `0..3` of `vY` into `rX` |
+| `vdist2 rX vY vZ` | `vdist2 r0 v0 v1` | Hardware 4-lane squared L2 distance into `rX` |
 | `vout vX` | `vout v0` | Print all 4 lanes of `vX` |
 | `xor rX rY` | `xor r1 r2` | Bitwise XOR |
 | `popcnt rX rY` | `popcnt r3 r1` | Hardware bit population count |

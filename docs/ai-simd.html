@@ -52,7 +52,9 @@ let total = sum(a)                // NEON addv
 let peak = max(a)                 // NEON smaxv
 let low = vmin(a)                 // NEON sminv
 let top_idx = argmax(a)           // NEON smaxv + cmeq -> lane 0..3
-let low_idx = argmin(a)           // NEON sminv + cmeq -> lane 0..3</code></pre>
+let low_idx = argmin(a)           // NEON sminv + cmeq -> lane 0..3
+let lane2 = vget(a, 2)            // Extract individual lane 0..3
+let l2_sq = vdist2(a, b)          // NEON sub.4s + mul.4s + addv</code></pre>
 
     <h2>1-Bit Binary Neural Network Primitives</h2>
     <pre><code>set r1 170                        // 10101010

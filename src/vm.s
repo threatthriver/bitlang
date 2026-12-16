@@ -174,6 +174,10 @@ execute_binary:
     b.eq .vm_vargmax
     cmp w24, #OP_VARGMIN
     b.eq .vm_vargmin
+    cmp w24, #OP_VGET
+    b.eq .vm_vget
+    cmp w24, #OP_VDIST2
+    b.eq .vm_vdist2
     b .vm_loop
 
 .vm_set_imm:
@@ -777,6 +781,12 @@ execute_binary:
 .vm_assert:
     ldr x0, [x20, #0]
     cbnz x0, .vm_loop
+    mov x0, #2
+    adrp x1, assert_err_msg@PAGE
+    add x1, x1, assert_err_msg@PAGEOFF
+    mov x2, #18
+    mov x16, #SYS_WRITE
+    svc #0x80
     mov x0, #1
     mov x16, #SYS_EXIT
     svc #0x80
@@ -917,6 +927,31 @@ execute_binary:
     str x1, [x20, x25, lsl #3]
     b .vm_loop
 
+.vm_vget:
+    and w25, w25, #7
+    ubfx w1, w26, #4, #2
+    and w2, w26, #3
+    add x0, x27, x1, lsl #4
+    ldr w0, [x0, x2, lsl #2]
+    sxtw x0, w0
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_vdist2:
+    and w25, w25, #7
+    ubfx w1, w26, #4, #2
+    and w2, w26, #3
+    add x0, x27, x1, lsl #4
+    add x3, x27, x2, lsl #4
+    ldr q0, [x0]
+    ldr q1, [x3]
+    sub v2.4s, v0.4s, v1.4s
+    mul v2.4s, v2.4s, v2.4s
+    addv s2, v2.4s
+    smov x0, v2.s[0]
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
 .vm_done:
     ldp x29, x30, [sp], #16
     ret
@@ -931,3 +966,6 @@ write_char_vm:
     svc #0x80
     add sp, sp, #16
     ret
+
+.section __DATA,__data
+assert_err_msg: .ascii "Assertion failed!\n"

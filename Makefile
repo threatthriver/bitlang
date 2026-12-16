@@ -20,6 +20,7 @@ test: $(TARGET)
 	./$(TARGET) examples/mega_demo.bit
 	./$(TARGET) examples/algo2_demo.bit
 	./$(TARGET) examples/argmax_demo.bit
+	./$(TARGET) examples/knn_vget_demo.bit
 	./$(TARGET) -r out.bin
 
 clean:

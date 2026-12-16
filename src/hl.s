@@ -1044,12 +1044,24 @@ compile_expr:
     bl skip_spaces
     mov x19, x0
 
-    // Check dot(a, b)
+    // Check dot(a, b) and vdist2(a, b) and vget(v, lane)
     mov x0, x19
     adrp x1, hl_dot_prefix@PAGE
     add x1, x1, hl_dot_prefix@PAGEOFF
     bl starts_with_hl
     cbnz x0, .ce_dot
+
+    mov x0, x19
+    adrp x1, hl_vdist2_prefix@PAGE
+    add x1, x1, hl_vdist2_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_vdist2
+
+    mov x0, x19
+    adrp x1, hl_vget_prefix@PAGE
+    add x1, x1, hl_vget_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_vget
 
     // Check max(v) and sum(v)
     mov x0, x19
@@ -1477,6 +1489,14 @@ compile_expr:
     b .ce_done
 
 .ce_dot:
+    mov x22, #OP_VDOT
+    b .ce_v2_common
+
+.ce_vdist2:
+    add x19, x19, #3                // "vdist2(" is 7 chars, .ce_v2_common skips 4
+    mov x22, #OP_VDIST2
+
+.ce_v2_common:
     add x0, x19, #4                 // skip "dot("
     bl skip_seps
     adrp x1, hl_atom1@PAGE
@@ -1496,7 +1516,35 @@ compile_expr:
     bl find_vvar
     lsl x21, x21, #4
     orr x2, x21, x0
-    mov x0, #OP_VDOT
+    mov x0, x22
+    mov x1, #0                      // r0
+    bl emit_word_hl
+    b .ce_done
+
+.ce_vget:
+    add x0, x19, #5                 // skip "vget("
+    bl skip_seps
+    adrp x1, hl_atom1@PAGE
+    add x1, x1, hl_atom1@PAGEOFF
+    bl read_ident
+    bl skip_seps
+    adrp x1, hl_atom2@PAGE
+    add x1, x1, hl_atom2@PAGEOFF
+    bl read_atom
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    bl find_vvar
+    cmp x0, #0
+    b.lt .ce_done
+    mov x21, x0
+    adrp x0, hl_atom2@PAGE
+    add x0, x0, hl_atom2@PAGEOFF
+    bl parse_int
+    and x0, x0, #3
+    lsl x21, x21, #4
+    orr x2, x21, x0
+    mov x0, #OP_VGET
     mov x1, #0                      // r0
     bl emit_word_hl
     b .ce_done
@@ -2229,6 +2277,8 @@ hl_fn:         .asciz "fn"
 hl_return:     .asciz "return"
 hl_rbrace:     .asciz "}"
 hl_dot_prefix: .asciz "dot("
+hl_vdist2_prefix: .asciz "vdist2("
+hl_vget_prefix: .asciz "vget("
 hl_max_prefix: .asciz "max("
 hl_sum_prefix: .asciz "sum("
 hl_vmin_prefix:.asciz "vmin("

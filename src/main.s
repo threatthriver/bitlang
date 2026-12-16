@@ -34,6 +34,31 @@ _main:
     cmp x19, #1
     b.eq launch_repl
 
+    // Check -h / --help / -v / --version
+    ldr x0, [x20, #8]               // argv[1]
+    adrp x1, flag_help@PAGE
+    add x1, x1, flag_help@PAGEOFF
+    bl str_eq
+    cbnz x0, show_help
+
+    ldr x0, [x20, #8]
+    adrp x1, flag_help_long@PAGE
+    add x1, x1, flag_help_long@PAGEOFF
+    bl str_eq
+    cbnz x0, show_help
+
+    ldr x0, [x20, #8]
+    adrp x1, flag_ver@PAGE
+    add x1, x1, flag_ver@PAGEOFF
+    bl str_eq
+    cbnz x0, show_version
+
+    ldr x0, [x20, #8]
+    adrp x1, flag_ver_long@PAGE
+    add x1, x1, flag_ver_long@PAGEOFF
+    bl str_eq
+    cbnz x0, show_version
+
     // argc >= 3 -> check if argv[1] == "-r" (run precompiled .bin)
     cmp x19, #3
     b.lt compile_and_run
@@ -57,7 +82,7 @@ compile_and_run:
     mov x0, x21
     adrp x1, src_buf@PAGE
     add x1, x1, src_buf@PAGEOFF
-    mov x2, #8191
+    mov x2, #32767
     mov x16, #SYS_READ
     svc #0x80
     b.cs file_error
@@ -118,6 +143,32 @@ launch_repl:
     mov x16, #SYS_EXIT
     svc #0x80
 
+show_help:
+    mov x0, #1
+    adrp x1, help_msg@PAGE
+    add x1, x1, help_msg@PAGEOFF
+    adrp x2, help_msg_len@PAGE
+    add x2, x2, help_msg_len@PAGEOFF
+    ldr x2, [x2]
+    mov x16, #SYS_WRITE
+    svc #0x80
+    mov x0, #0
+    mov x16, #SYS_EXIT
+    svc #0x80
+
+show_version:
+    mov x0, #1
+    adrp x1, ver_msg@PAGE
+    add x1, x1, ver_msg@PAGEOFF
+    adrp x2, ver_msg_len@PAGE
+    add x2, x2, ver_msg_len@PAGEOFF
+    ldr x2, [x2]
+    mov x16, #SYS_WRITE
+    svc #0x80
+    mov x0, #0
+    mov x16, #SYS_EXIT
+    svc #0x80
+
 file_error:
     mov x0, #1
     adrp x1, err_msg@PAGE
@@ -135,6 +186,20 @@ file_error:
 .align 3
 prng_state: .quad 0x123456789abcdef0
 flag_run: .asciz "-r"
+flag_help: .asciz "-h"
+flag_help_long: .asciz "--help"
+flag_ver: .asciz "-v"
+flag_ver_long: .asciz "--version"
+
+.align 3
+help_msg_len: .quad (help_msg_end - help_msg)
+help_msg: .ascii "BitLang ARM64 Compiler & NEON VM (v3.1)\nUsage:\n  bitc               Launch interactive REPL\n  bitc <file.bit>    Compile to out.bin and execute\n  bitc -r <file.bin> Execute precompiled 32-bit binary\n  bitc -h | --help   Show this help message\n  bitc -v | --version Show version\n"
+help_msg_end:
+
+.align 3
+ver_msg_len: .quad (ver_msg_end - ver_msg)
+ver_msg: .ascii "bitc 3.1 (ARM64 Apple Silicon / NEON SIMD)\n"
+ver_msg_end:
 
 .align 3
 err_msg_len: .quad (err_msg_end - err_msg)
@@ -159,7 +224,7 @@ str_pool:    .space 4096            // string literal pool
 vm_stack:    .space 2048            // 256 x 64-bit stack slots
 labels_tbl:  .space (MAX_LABELS * 32)
 code_buf:    .space (MAX_INSNS * 4)
-src_buf:     .space 8192
+src_buf:     .space 32768
 tok1:        .space 64
 tok2:        .space 64
 tok3:        .space 64

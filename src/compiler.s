@@ -324,6 +324,20 @@ pass2_compile:
 
     adrp x0, tok1@PAGE
     add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vget@PAGE
+    add x1, x1, kw_vget@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vget
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vdist2@PAGE
+    add x1, x1, kw_vdist2@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vdist2
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
     adrp x1, kw_xor@PAGE
     add x1, x1, kw_xor@PAGEOFF
     bl str_eq
@@ -589,6 +603,13 @@ pass2_compile:
     b .p2_skip_nl
 
 .emit_vdot:
+    mov x23, #OP_VDOT
+    b .emit_vdot_common
+
+.emit_vdist2:
+    mov x23, #OP_VDIST2
+
+.emit_vdot_common:
     adrp x0, tok2@PAGE
     add x0, x0, tok2@PAGEOFF
     bl parse_reg
@@ -602,7 +623,27 @@ pass2_compile:
     bl parse_vreg
     lsl x22, x22, #4
     orr x2, x22, x0
-    mov x0, #OP_VDOT
+    mov x0, x23
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_vget:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl parse_vreg
+    mov x22, x0
+    adrp x0, tok4@PAGE
+    add x0, x0, tok4@PAGEOFF
+    bl parse_int
+    and x0, x0, #3
+    lsl x22, x22, #4
+    orr x2, x22, x0
+    mov x0, #OP_VGET
     mov x1, x21
     bl emit_word
     b .p2_skip_nl
@@ -808,6 +849,8 @@ kw_vmax:   .asciz "vmax"
 kw_vsum:   .asciz "vsum"
 kw_vargmax: .asciz "vargmax"
 kw_vargmin: .asciz "vargmin"
+kw_vget:    .asciz "vget"
+kw_vdist2:  .asciz "vdist2"
 kw_xor:    .asciz "xor"
 kw_popcnt: .asciz "popcnt"
 kw_hlt:    .asciz "hlt"

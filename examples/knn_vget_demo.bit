@@ -1,0 +1,37 @@
+// knn_vget_demo.bit - NEON vdist2() nearest-neighbor & vget() lane extraction
+
+print "=== NEON vdist2 & vget Demo ==="
+
+vec query = [10, 20, 30, 40]
+vec c0 = [12, 18, 29, 41]
+vec c1 = [0, 0, 0, 0]
+vec c2 = [10, 20, 30, 42]
+
+// Squared L2 distances in hardware NEON:
+// d0 = (10-12)^2 + (20-18)^2 + (30-29)^2 + (40-41)^2 = 4+4+1+1 = 10
+// d1 = 100 + 400 + 900 + 1600 = 3000
+// d2 = 0 + 0 + 0 + 4 = 4
+let d0 = vdist2(query, c0)
+let d1 = vdist2(query, c1)
+let d2 = vdist2(query, c2)
+
+assert d0 == 10
+assert d1 == 3000
+assert d2 == 4
+
+print d0
+print d1
+print d2
+
+// Extract individual lanes from query with vget()
+let lane0 = vget(query, 0)
+let lane1 = vget(query, 1)
+let lane2 = vget(query, 2)
+let lane3 = vget(query, 3)
+
+assert lane0 == 10
+assert lane1 == 20
+assert lane2 == 30
+assert lane3 == 40
+
+print lane2

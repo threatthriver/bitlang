@@ -50,6 +50,8 @@
         <tr><td><code>vadd / vmul / vrelu</code></td><td><code>vrelu v0</code></td><td>4-lane parallel NEON add, multiply, or ReLU</td></tr>
         <tr><td><code>vdot / vout</code></td><td><code>vdot r0 v0 v1</code></td><td>4-lane NEON dot product / print vector</td></tr>
         <tr><td><code>vargmax / vargmin</code></td><td><code>vargmax r0 v0</code></td><td>4-lane NEON argmax / argmin lane index (<code>0..3</code>)</td></tr>
+        <tr><td><code>vget</code></td><td><code>vget r0 v0 2</code></td><td>Extract 32-bit signed lane <code>0..3</code> into scalar register</td></tr>
+        <tr><td><code>vdist2</code></td><td><code>vdist2 r0 v0 v1</code></td><td>4-lane NEON squared Euclidean (L2) distance</td></tr>
         <tr><td><code>xor / popcnt</code></td><td><code>popcnt r3 r1</code></td><td>1-bit Binary Neural Network XOR &amp; hardware bit-count</td></tr>
         <tr><td><code>hlt</code></td><td><code>hlt</code></td><td>Halt VM execution</td></tr>
       </tbody>
