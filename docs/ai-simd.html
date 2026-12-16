@@ -54,7 +54,11 @@ let low = vmin(a)                 // NEON sminv
 let top_idx = argmax(a)           // NEON smaxv + cmeq -> lane 0..3
 let low_idx = argmin(a)           // NEON sminv + cmeq -> lane 0..3
 let lane2 = vget(a, 2)            // Extract individual lane 0..3
-let l2_sq = vdist2(a, b)          // NEON sub.4s + mul.4s + addv</code></pre>
+let l1 = vdist1(a, b)             // NEON sub.4s + abs.4s + addv
+let l2_sq = vdist2(a, b)          // NEON sub.4s + mul.4s + addv
+vlrelu a 2                        // Quantized Leaky ReLU (neg lanes >> 2)
+vemin a, b                        // Element-wise NEON smin.4s
+vemax a, b                        // Element-wise NEON smax.4s</code></pre>
 
     <h2>1-Bit Binary Neural Network Primitives</h2>
     <pre><code>set r1 170                        // 10101010

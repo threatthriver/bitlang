@@ -12,12 +12,13 @@
 - **AI & NEON SIMD Acceleration:** `v0`–`v3` (128-bit NEON vector registers, 4× 32-bit signed lanes):
   - `vfill` / `vset` — Load or broadcast tensor lanes
   - `vadd` / `vmul` — 4-lane parallel NEON arithmetic
-  - `vrelu` — Hardware ReLU activation (`smax.4s`)
+  - `vrelu` / `vlrelu` — Hardware ReLU (`smax.4s`) & quantized Leaky ReLU (`sshl` + `bsl`)
+  - `vemin` / `vemax` — Element-wise NEON vector min/max (`smin.4s` / `smax.4s`)
   - `vdot` — Hardware 4-lane dot product (`mul.4s` + `addv`)
   - `vmax` / `vsum` — Hardware 4-lane max & sum pooling (`smaxv` / `addv`)
   - `vargmax` / `vargmin` — Hardware 4-lane NEON argmax/argmin index (`0..3`)
   - `vget` — Extract an individual 32-bit signed lane (`0..3`) from a NEON vector
-  - `vdist2` — Hardware 4-lane squared Euclidean (L2) distance (`sub.4s` + `mul.4s` + `addv`)
+  - `vdist1` / `vdist2` — Hardware 4-lane L1 (Manhattan) & squared L2 (Euclidean) distance
   - `vout` — Print 4-lane vector
 - **1-Bit Binary Neural Network Ops:** `xor` (`eor`) and hardware NEON `popcnt` (`cnt.8b` + `addv`).
 
@@ -40,6 +41,7 @@ bitlang/
     ├── modern.bit       # High-level BitLang v3 demo (fn, while, if, vec, relu, dot)
     ├── argmax_demo.bit  # NEON argmax() & argmin() 4-class classifier demo
     ├── knn_vget_demo.bit# NEON vdist2() L2 distance & vget() lane extraction demo
+    ├── tinyml_ai.bit    # TinyML quantized Leaky ReLU, vemin/vemax, L1/L2 & argmax demo
     ├── neural_layer.bit # 2-neuron ReLU classifier using NEON dot products
     ├── tensor_pool.bit  # Residual bias, gating, ReLU & NEON max/sum pooling demo
     ├── demo.bit         # Low-level Fibonacci sequence example
@@ -126,7 +128,11 @@ clang -arch arm64 -o bitc src/*.s
 | `vargmax rX vY` | `vargmax r0 v0` | Hardware 4-lane argmax index (`0..3`) into `rX` |
 | `vargmin rX vY` | `vargmin r0 v0` | Hardware 4-lane argmin index (`0..3`) into `rX` |
 | `vget rX vY lane` | `vget r0 v0 2` | Extract lane `0..3` of `vY` into `rX` |
+| `vdist1 rX vY vZ` | `vdist1 r0 v0 v1` | Hardware 4-lane L1 (Manhattan) distance into `rX` |
 | `vdist2 rX vY vZ` | `vdist2 r0 v0 v1` | Hardware 4-lane squared L2 distance into `rX` |
+| `vlrelu vX shift` | `vlrelu v0 2` | Quantized Leaky ReLU (`x >= 0 ? x : x >> shift`) |
+| `vemin vX vY` | `vemin v0 v1` | Element-wise NEON vector minimum (`smin.4s`) |
+| `vemax vX vY` | `vemax v0 v1` | Element-wise NEON vector maximum (`smax.4s`) |
 | `vout vX` | `vout v0` | Print all 4 lanes of `vX` |
 | `xor rX rY` | `xor r1 r2` | Bitwise XOR |
 | `popcnt rX rY` | `popcnt r3 r1` | Hardware bit population count |

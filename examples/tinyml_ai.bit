@@ -1,0 +1,52 @@
+// tinyml_ai.bit - TinyML quantized inference: Leaky ReLU, vemin/vemax, L1/L2 distance & argmax
+
+let t0 = clock()
+
+print "=== TinyML Quantized AI Pipeline ==="
+
+vec act = [16, -8, 24, -12]
+// Quantized Leaky ReLU (shift=2 -> negative lanes divided by 4)
+// [16, -2, 24, -3]
+vlrelu act 2
+print act
+let a0 = vget(act, 0)
+let a1 = vget(act, 1)
+let a2 = vget(act, 2)
+let a3 = vget(act, 3)
+assert a0 == 16
+assert a1 == -2
+assert a2 == 24
+assert a3 == -3
+
+// Element-wise gating / clipping with vemin and vemax
+vec floor_v = [0, 0, 10, -1]
+vec ceil_v = [20, 20, 20, 20]
+vemax act, floor_v
+// [16, 0, 24, -1]
+vemin act, ceil_v
+// [16, 0, 20, -1]
+print act
+let c2 = vget(act, 2)
+let c3 = vget(act, 3)
+assert c2 == 20
+assert c3 == -1
+
+// L1 (Manhattan) & L2 (Squared Euclidean) embedding distance
+vec proto = [10, 2, 20, -4]
+let l1 = vdist1(act, proto)
+let l2 = vdist2(act, proto)
+// |16-10| + |0-2| + |20-20| + |-1-(-4)| = 6 + 2 + 0 + 3 = 11
+// 36 + 4 + 0 + 9 = 49
+assert l1 == 11
+assert l2 == 49
+print l1
+print l2
+
+// Predicted class via NEON argmax
+let pred = argmax(act)
+assert pred == 2
+print pred
+
+let elapsed = clock() - t0
+print "Elapsed ticks:"
+print elapsed

@@ -178,6 +178,14 @@ execute_binary:
     b.eq .vm_vget
     cmp w24, #OP_VDIST2
     b.eq .vm_vdist2
+    cmp w24, #OP_VDIST1
+    b.eq .vm_vdist1
+    cmp w24, #OP_VLRELU
+    b.eq .vm_vlrelu
+    cmp w24, #OP_VEMIN
+    b.eq .vm_vemin
+    cmp w24, #OP_VEMAX
+    b.eq .vm_vemax
     b .vm_loop
 
 .vm_set_imm:
@@ -950,6 +958,56 @@ execute_binary:
     addv s2, v2.4s
     smov x0, v2.s[0]
     str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_vdist1:
+    and w25, w25, #7
+    ubfx w1, w26, #4, #2
+    and w2, w26, #3
+    add x0, x27, x1, lsl #4
+    add x3, x27, x2, lsl #4
+    ldr q0, [x0]
+    ldr q1, [x3]
+    sub v2.4s, v0.4s, v1.4s
+    abs v2.4s, v2.4s
+    addv s2, v2.4s
+    smov x0, v2.s[0]
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_vlrelu:
+    and w25, w25, #3
+    add x0, x27, x25, lsl #4
+    ldr q0, [x0]
+    and w2, w26, #31
+    neg w3, w2
+    dup v1.4s, w3
+    sshl v1.4s, v0.4s, v1.4s
+    cmge v2.4s, v0.4s, #0
+    bsl v2.16b, v0.16b, v1.16b
+    str q2, [x0]
+    b .vm_loop
+
+.vm_vemin:
+    and w25, w25, #3
+    and w26, w26, #3
+    add x0, x27, x25, lsl #4
+    add x1, x27, x26, lsl #4
+    ldr q0, [x0]
+    ldr q1, [x1]
+    smin v0.4s, v0.4s, v1.4s
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vemax:
+    and w25, w25, #3
+    and w26, w26, #3
+    add x0, x27, x25, lsl #4
+    add x1, x27, x26, lsl #4
+    ldr q0, [x0]
+    ldr q1, [x1]
+    smax v0.4s, v0.4s, v1.4s
+    str q0, [x0]
     b .vm_loop
 
 .vm_done:

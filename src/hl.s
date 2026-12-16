@@ -98,6 +98,24 @@ try_compile_hl:
     bl str_eq
     cbnz x0, .hl_do_vclamp
 
+    mov x0, x21
+    adrp x1, hl_vlrelu@PAGE
+    add x1, x1, hl_vlrelu@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vlrelu
+
+    mov x0, x21
+    adrp x1, hl_vemin@PAGE
+    add x1, x1, hl_vemin@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vemin
+
+    mov x0, x21
+    adrp x1, hl_vemax@PAGE
+    add x1, x1, hl_vemax@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vemax
+
     // Check "print_hex", "print_bin", "assert"
     mov x0, x21
     adrp x1, hl_print_hex@PAGE
@@ -394,6 +412,9 @@ try_compile_hl:
     b .hl_vimm
 .hl_do_vclamp:
     mov x22, #OP_VCLAMP
+    b .hl_vimm
+.hl_do_vlrelu:
+    mov x22, #OP_VLRELU
 .hl_vimm:
     mov x0, x19
     bl skip_spaces
@@ -450,6 +471,12 @@ try_compile_hl:
     b .hl_do_vop
 .hl_do_vmul:
     mov x22, #OP_VMUL
+    b .hl_do_vop
+.hl_do_vemin:
+    mov x22, #OP_VEMIN
+    b .hl_do_vop
+.hl_do_vemax:
+    mov x22, #OP_VEMAX
 .hl_do_vop:
     mov x0, x19
     bl skip_seps
@@ -1058,6 +1085,12 @@ compile_expr:
     cbnz x0, .ce_vdist2
 
     mov x0, x19
+    adrp x1, hl_vdist1_prefix@PAGE
+    add x1, x1, hl_vdist1_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_vdist1
+
+    mov x0, x19
     adrp x1, hl_vget_prefix@PAGE
     add x1, x1, hl_vget_prefix@PAGEOFF
     bl starts_with_hl
@@ -1495,6 +1528,11 @@ compile_expr:
 .ce_vdist2:
     add x19, x19, #3                // "vdist2(" is 7 chars, .ce_v2_common skips 4
     mov x22, #OP_VDIST2
+    b .ce_v2_common
+
+.ce_vdist1:
+    add x19, x19, #3                // "vdist1(" is 7 chars, .ce_v2_common skips 4
+    mov x22, #OP_VDIST1
 
 .ce_v2_common:
     add x0, x19, #4                 // skip "dot("
@@ -2264,6 +2302,9 @@ hl_vneg:       .asciz "vneg"
 hl_vfill:      .asciz "vfill"
 hl_vscale:     .asciz "vscale"
 hl_vclamp:     .asciz "vclamp"
+hl_vlrelu:     .asciz "vlrelu"
+hl_vemin:      .asciz "vemin"
+hl_vemax:      .asciz "vemax"
 hl_print:      .asciz "print"
 hl_print_hex:  .asciz "print_hex"
 hl_print_bin:  .asciz "print_bin"
@@ -2278,6 +2319,7 @@ hl_return:     .asciz "return"
 hl_rbrace:     .asciz "}"
 hl_dot_prefix: .asciz "dot("
 hl_vdist2_prefix: .asciz "vdist2("
+hl_vdist1_prefix: .asciz "vdist1("
 hl_vget_prefix: .asciz "vget("
 hl_max_prefix: .asciz "max("
 hl_sum_prefix: .asciz "sum("

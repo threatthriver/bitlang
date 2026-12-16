@@ -87,6 +87,10 @@
 .equ OP_VARGMIN,   0x46
 .equ OP_VGET,      0x47
 .equ OP_VDIST2,    0x48
+.equ OP_VDIST1,    0x49
+.equ OP_VLRELU,    0x4A
+.equ OP_VEMIN,     0x4B
+.equ OP_VEMAX,     0x4C
 
 .equ OP_HLT,     0xFF
 
