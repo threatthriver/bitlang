@@ -1,0 +1,45 @@
+// gap_hardsig_demo.bit - Hard-Sigmoid (vhardsig), Global Avg Pool (vmean), Halving Add (vavg) & 128-bit vnot
+
+print "=== Hard-Sigmoid, GAP & NEON vavg/vnot Demo ==="
+
+// 1. Quantized Hard-Sigmoid: clamp(x + 3, 0, 6)
+vec logits = [-5, -1, 2, 10]
+vhardsig logits
+// [-2, 2, 5, 13] -> [0, 2, 5, 6]
+print logits
+let h0 = vget(logits, 0)
+let h1 = vget(logits, 1)
+let h2 = vget(logits, 2)
+let h3 = vget(logits, 3)
+assert h0 == 0
+assert h1 == 2
+assert h2 == 5
+assert h3 == 6
+
+// 2. Element-wise NEON signed halving add: (a + b) >> 1
+vec a = [10, 20, -6, 8]
+vec b = [14, 10, -2, 4]
+vavg a, b
+// [12, 15, -4, 6]
+print a
+let m0 = vget(a, 0)
+let m1 = vget(a, 1)
+let m2 = vget(a, 2)
+let m3 = vget(a, 3)
+assert m0 == 12
+assert m1 == 15
+assert m2 == -4
+assert m3 == 6
+
+// 3. Global Average Pooling via NEON vmean (sum(a) >> 2 = 29 >> 2 = 7)
+let gap = vmean(a)
+print gap
+assert gap == 7
+
+// 4. 128-bit NEON bitwise NOT (vnot) + vpopcnt:
+// [0, 0, 0, 0] -> all 128 bits set -> vpopcnt = 128
+vec z = [0, 0, 0, 0]
+vnot z
+let bits = vpopcnt(z)
+print bits
+assert bits == 128

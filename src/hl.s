@@ -99,6 +99,18 @@ try_compile_hl:
     cbnz x0, .hl_do_vsq
 
     mov x0, x21
+    adrp x1, hl_vnot@PAGE
+    add x1, x1, hl_vnot@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vnot
+
+    mov x0, x21
+    adrp x1, hl_vhardsig@PAGE
+    add x1, x1, hl_vhardsig@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vhardsig
+
+    mov x0, x21
     adrp x1, hl_vfill@PAGE
     add x1, x1, hl_vfill@PAGEOFF
     bl str_eq
@@ -169,6 +181,12 @@ try_compile_hl:
     add x1, x1, hl_vxor@PAGEOFF
     bl str_eq
     cbnz x0, .hl_do_vxor
+
+    mov x0, x21
+    adrp x1, hl_vavg@PAGE
+    add x1, x1, hl_vavg@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vavg
 
     // Check "print_hex", "print_bin", "assert"
     mov x0, x21
@@ -450,6 +468,12 @@ try_compile_hl:
     b .hl_vunary
 .hl_do_vsq:
     mov x22, #OP_VSQ
+    b .hl_vunary
+.hl_do_vnot:
+    mov x22, #OP_VNOT
+    b .hl_vunary
+.hl_do_vhardsig:
+    mov x22, #OP_VHARDSIG
 .hl_vunary:
     mov x0, x19
     bl skip_spaces
@@ -558,6 +582,9 @@ try_compile_hl:
     b .hl_do_vop
 .hl_do_vxor:
     mov x22, #OP_VXOR
+    b .hl_do_vop
+.hl_do_vavg:
+    mov x22, #OP_VAVG
 .hl_do_vop:
     mov x0, x19
     bl skip_seps
@@ -1209,6 +1236,12 @@ compile_expr:
     cbnz x0, .ce_vpopcnt
 
     mov x0, x19
+    adrp x1, hl_vmean_prefix@PAGE
+    add x1, x1, hl_vmean_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_vmean
+
+    mov x0, x19
     adrp x1, hl_vmin_prefix@PAGE
     add x1, x1, hl_vmin_prefix@PAGEOFF
     bl starts_with_hl
@@ -1715,6 +1748,10 @@ compile_expr:
 .ce_vpopcnt:
     add x19, x19, #4                // "vpopcnt(" is 8 chars, .ce_vred skips 4
     mov x21, #OP_VPOPCNT
+    b .ce_vred
+.ce_vmean:
+    add x19, x19, #2                // "vmean(" is 6 chars, .ce_vred skips 4
+    mov x21, #OP_VMEAN
 .ce_vred:
     add x0, x19, #4                 // skip "max(" or "sum("
     bl skip_spaces
@@ -2413,6 +2450,9 @@ hl_vneg:       .asciz "vneg"
 hl_vrelu6:     .asciz "vrelu6"
 hl_vsign:      .asciz "vsign"
 hl_vsq:        .asciz "vsq"
+hl_vnot:       .asciz "vnot"
+hl_vhardsig:   .asciz "vhardsig"
+hl_vavg:       .asciz "vavg"
 hl_vfill:      .asciz "vfill"
 hl_vscale:     .asciz "vscale"
 hl_vclamp:     .asciz "vclamp"
@@ -2446,6 +2486,7 @@ hl_sum_prefix: .asciz "sum("
 hl_vnorm1_prefix: .asciz "vnorm1("
 hl_vnorm2_prefix: .asciz "vnorm2("
 hl_vpopcnt_prefix: .asciz "vpopcnt("
+hl_vmean_prefix: .asciz "vmean("
 hl_vmin_prefix:.asciz "vmin("
 hl_argmax_prefix:.asciz "argmax("
 hl_argmin_prefix:.asciz "argmin("

@@ -23,6 +23,10 @@
   - `vsq` — Element-wise 4-lane NEON square (`mul.4s`)
   - `vand` / `vor` / `vxor` — 128-bit NEON bitwise AND / OR / XOR (`and.16b` / `orr.16b` / `eor.16b`)
   - `vpopcnt` — Hardware 128-bit NEON population count (`cnt.16b` + `uaddlv`)
+  - `vnot` — 128-bit NEON bitwise NOT (`mvn.16b`)
+  - `vhardsig` — Quantized Hard-Sigmoid (`clamp(x + 3, 0, 6)`)
+  - `vmean` — Hardware 4-lane arithmetic mean (`addv` + `asr #2`) for Global Average Pooling
+  - `vavg` — Element-wise 4-lane NEON signed halving add (`shadd.4s`)
   - `vdot` — Hardware 4-lane dot product (`mul.4s` + `addv`)
   - `vmax` / `vsum` — Hardware 4-lane max & sum pooling (`smaxv` / `addv`)
   - `vargmax` / `vargmin` — Hardware 4-lane NEON argmax/argmin index (`0..3`)
@@ -54,6 +58,7 @@ bitlang/
     ├── quantized_simd_demo.bit # Quantized vshl/vshr, vabd & vnorm1 NEON demo
     ├── mobilenet_ai_demo.bit # MobileNet ReLU6, vsign, vsq & vnorm2 NEON demo
     ├── bnn_simd_demo.bit # 128-bit NEON vand, vor, vxor & vpopcnt BNN demo
+    ├── gap_hardsig_demo.bit # Hard-Sigmoid, GAP vmean, vavg & 128-bit vnot demo
     ├── neural_layer.bit # 2-neuron ReLU classifier using NEON dot products
     ├── tensor_pool.bit  # Residual bias, gating, ReLU & NEON max/sum pooling demo
     ├── demo.bit         # Low-level Fibonacci sequence example
@@ -157,6 +162,10 @@ clang -arch arm64 -o bitc src/*.s
 | `vor vX vY` | `vor v0 v1` | 128-bit NEON bitwise OR (`orr.16b`) |
 | `vxor vX vY` | `vxor v0 v1` | 128-bit NEON bitwise XOR (`eor.16b`) |
 | `vpopcnt rX vY` | `vpopcnt r0 v0` | Hardware 128-bit NEON population count (`cnt.16b` + `uaddlv`) into `rX` |
+| `vnot vX` | `vnot v0` | 128-bit NEON bitwise NOT (`mvn.16b`) |
+| `vhardsig vX` | `vhardsig v0` | Quantized Hard-Sigmoid (`clamp(x + 3, 0, 6)`) |
+| `vmean rX vY` | `vmean r0 v0` | Hardware 4-lane arithmetic mean (`addv` + `asr #2`) into `rX` |
+| `vavg vX vY` | `vavg v0 v1` | Element-wise 4-lane signed halving add (`shadd.4s`) |
 | `vout vX` | `vout v0` | Print all 4 lanes of `vX` |
 | `xor rX rY` | `xor r1 r2` | Bitwise XOR |
 | `popcnt rX rY` | `popcnt r3 r1` | Hardware bit population count |

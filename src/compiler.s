@@ -450,6 +450,34 @@ pass2_compile:
 
     adrp x0, tok1@PAGE
     add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vnot@PAGE
+    add x1, x1, kw_vnot@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vnot
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vhardsig@PAGE
+    add x1, x1, kw_vhardsig@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vhardsig
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vmean@PAGE
+    add x1, x1, kw_vmean@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vmean
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vavg@PAGE
+    add x1, x1, kw_vavg@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vavg
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
     adrp x1, kw_xor@PAGE
     add x1, x1, kw_xor@PAGEOFF
     bl str_eq
@@ -721,6 +749,10 @@ pass2_compile:
 
 .emit_vxor:
     mov x23, #OP_VXOR
+    b .emit_vbin_common
+
+.emit_vavg:
+    mov x23, #OP_VAVG
 
 .emit_vbin_common:
     adrp x0, tok2@PAGE
@@ -750,6 +782,14 @@ pass2_compile:
 
 .emit_vsq:
     mov x23, #OP_VSQ
+    b .emit_vunary_common
+
+.emit_vnot:
+    mov x23, #OP_VNOT
+    b .emit_vunary_common
+
+.emit_vhardsig:
+    mov x23, #OP_VHARDSIG
 
 .emit_vunary_common:
     adrp x0, tok2@PAGE
@@ -847,6 +887,10 @@ pass2_compile:
 
 .emit_vpopcnt:
     mov x22, #OP_VPOPCNT
+    b .emit_vred
+
+.emit_vmean:
+    mov x22, #OP_VMEAN
 
 .emit_vred:
     adrp x0, tok2@PAGE
@@ -1042,6 +1086,10 @@ kw_vand:    .asciz "vand"
 kw_vor:     .asciz "vor"
 kw_vxor:    .asciz "vxor"
 kw_vpopcnt: .asciz "vpopcnt"
+kw_vnot:    .asciz "vnot"
+kw_vhardsig: .asciz "vhardsig"
+kw_vmean:   .asciz "vmean"
+kw_vavg:    .asciz "vavg"
 kw_xor:    .asciz "xor"
 kw_popcnt: .asciz "popcnt"
 kw_hlt:    .asciz "hlt"

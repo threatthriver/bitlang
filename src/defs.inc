@@ -103,6 +103,10 @@
 .equ OP_VOR,       0x56
 .equ OP_VXOR,      0x57
 .equ OP_VPOPCNT,   0x58
+.equ OP_VNOT,      0x59
+.equ OP_VHARDSIG,  0x5A
+.equ OP_VMEAN,     0x5B
+.equ OP_VAVG,      0x5C
 
 .equ OP_HLT,     0xFF
 
