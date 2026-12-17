@@ -62,7 +62,11 @@ vemax a, b                        // Element-wise NEON smax.4s
 vshl a 2                          // 4-lane NEON left shift (Q-format scale)
 vshr a 1                          // 4-lane NEON arithmetic right shift
 vabd a, b                         // Element-wise NEON sabd.4s (|a - b|)
-let l1n = vnorm1(a)               // Hardware L1 norm (abs.4s + addv)</code></pre>
+let l1n = vnorm1(a)               // Hardware L1 norm (abs.4s + addv)
+vrelu6 a                          // MobileNet ReLU6: clamp(x, 0, 6)
+let l2n = vnorm2(a)               // Hardware squared L2 norm (mul.4s + addv)
+vsign a                           // Element-wise ternary sign (-1, 0, +1)
+vsq a                             // Element-wise square (mul.4s)</code></pre>
 
     <h2>1-Bit Binary Neural Network Primitives</h2>
     <pre><code>set r1 170                        // 10101010

@@ -1,0 +1,52 @@
+// mobilenet_ai_demo.bit - MobileNet ReLU6, Ternary Sign (vsign), Element-wise Square (vsq), and Squared L2 Norm (vnorm2)
+
+print "=== MobileNet ReLU6 & Ternary AI Demo ==="
+
+// 1. MobileNet ReLU6 activation: clamp(x, 0, 6)
+vec act = [-3, 2, 11, 6]
+vrelu6 act
+// [0, 2, 6, 6]
+print act
+let a0 = vget(act, 0)
+let a1 = vget(act, 1)
+let a2 = vget(act, 2)
+let a3 = vget(act, 3)
+assert a0 == 0
+assert a1 == 2
+assert a2 == 6
+assert a3 == 6
+
+// 2. Squared L2 norm via NEON mul.4s + addv: 0^2 + 2^2 + 6^2 + 6^2 = 76
+let l2_norm = vnorm2(act)
+print l2_norm
+assert l2_norm == 76
+
+// 3. Ternary Weight Quantization via NEON vsign (-1, 0, +1)
+vec w = [-9, 0, 15, -2]
+vsign w
+// [-1, 0, 1, -1]
+print w
+let w0 = vget(w, 0)
+let w1 = vget(w, 1)
+let w2 = vget(w, 2)
+let w3 = vget(w, 3)
+assert w0 == -1
+assert w1 == 0
+assert w2 == 1
+assert w3 == -1
+
+// 4. Element-wise square via NEON mul.4s
+vec v = [-3, 4, -5, 2]
+vsq v
+// [9, 16, 25, 4]
+print v
+let s0 = vget(v, 0)
+let s1 = vget(v, 1)
+let s2 = vget(v, 2)
+let s3 = vget(v, 3)
+assert s0 == 9
+assert s1 == 16
+assert s2 == 25
+assert s3 == 4
+let total = sum(v)
+assert total == 54

@@ -394,6 +394,34 @@ pass2_compile:
 
     adrp x0, tok1@PAGE
     add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vrelu6@PAGE
+    add x1, x1, kw_vrelu6@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vrelu6
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vnorm2@PAGE
+    add x1, x1, kw_vnorm2@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vnorm2
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vsign@PAGE
+    add x1, x1, kw_vsign@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vsign
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vsq@PAGE
+    add x1, x1, kw_vsq@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vsq
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
     adrp x1, kw_xor@PAGE
     add x1, x1, kw_xor@PAGEOFF
     bl str_eq
@@ -669,11 +697,26 @@ pass2_compile:
     b .p2_skip_nl
 
 .emit_vrelu:
+    mov x23, #OP_VRELU
+    b .emit_vunary_common
+
+.emit_vrelu6:
+    mov x23, #OP_VRELU6
+    b .emit_vunary_common
+
+.emit_vsign:
+    mov x23, #OP_VSIGN
+    b .emit_vunary_common
+
+.emit_vsq:
+    mov x23, #OP_VSQ
+
+.emit_vunary_common:
     adrp x0, tok2@PAGE
     add x0, x0, tok2@PAGEOFF
     bl parse_vreg
     mov x1, x0
-    mov x0, #OP_VRELU
+    mov x0, x23
     mov x2, #0
     bl emit_word
     b .p2_skip_nl
@@ -756,6 +799,10 @@ pass2_compile:
 
 .emit_vnorm1:
     mov x22, #OP_VNORM1
+    b .emit_vred
+
+.emit_vnorm2:
+    mov x22, #OP_VNORM2
 
 .emit_vred:
     adrp x0, tok2@PAGE
@@ -943,6 +990,10 @@ kw_vshr:    .asciz "vshr"
 kw_vshl:    .asciz "vshl"
 kw_vabd:    .asciz "vabd"
 kw_vnorm1:  .asciz "vnorm1"
+kw_vrelu6:  .asciz "vrelu6"
+kw_vnorm2:  .asciz "vnorm2"
+kw_vsign:   .asciz "vsign"
+kw_vsq:     .asciz "vsq"
 kw_xor:    .asciz "xor"
 kw_popcnt: .asciz "popcnt"
 kw_hlt:    .asciz "hlt"

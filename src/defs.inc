@@ -95,6 +95,10 @@
 .equ OP_VSHL,      0x4E
 .equ OP_VABD,      0x4F
 .equ OP_VNORM1,    0x50
+.equ OP_VRELU6,    0x51
+.equ OP_VNORM2,    0x52
+.equ OP_VSIGN,     0x53
+.equ OP_VSQ,       0x54
 
 .equ OP_HLT,     0xFF
 

@@ -194,6 +194,14 @@ execute_binary:
     b.eq .vm_vabd
     cmp w24, #OP_VNORM1
     b.eq .vm_vnorm1
+    cmp w24, #OP_VRELU6
+    b.eq .vm_vrelu6
+    cmp w24, #OP_VNORM2
+    b.eq .vm_vnorm2
+    cmp w24, #OP_VSIGN
+    b.eq .vm_vsign
+    cmp w24, #OP_VSQ
+    b.eq .vm_vsq
     b .vm_loop
 
 .vm_set_imm:
@@ -1059,6 +1067,47 @@ execute_binary:
     addv s0, v0.4s
     smov x0, v0.s[0]
     str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_vrelu6:
+    and w25, w25, #3
+    add x0, x27, x25, lsl #4
+    ldr q0, [x0]
+    movi v1.4s, #0
+    movi v2.4s, #6
+    smax v0.4s, v0.4s, v1.4s
+    smin v0.4s, v0.4s, v2.4s
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vnorm2:
+    and w25, w25, #7
+    and w26, w26, #3
+    add x0, x27, x26, lsl #4
+    ldr q0, [x0]
+    mul v0.4s, v0.4s, v0.4s
+    addv s0, v0.4s
+    smov x0, v0.s[0]
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_vsign:
+    and w25, w25, #3
+    add x0, x27, x25, lsl #4
+    ldr q0, [x0]
+    cmgt v1.4s, v0.4s, #0
+    neg v1.4s, v1.4s
+    cmlt v2.4s, v0.4s, #0
+    add v0.4s, v1.4s, v2.4s
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vsq:
+    and w25, w25, #3
+    add x0, x27, x25, lsl #4
+    ldr q0, [x0]
+    mul v0.4s, v0.4s, v0.4s
+    str q0, [x0]
     b .vm_loop
 
 .vm_done:

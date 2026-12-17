@@ -23,6 +23,7 @@ test: $(TARGET)
 	./$(TARGET) examples/knn_vget_demo.bit
 	./$(TARGET) examples/tinyml_ai.bit
 	./$(TARGET) examples/quantized_simd_demo.bit
+	./$(TARGET) examples/mobilenet_ai_demo.bit
 	./$(TARGET) -r out.bin
 
 clean:
