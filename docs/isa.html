@@ -67,6 +67,9 @@
         <tr><td><code>vhardsig</code></td><td><code>vhardsig v0</code></td><td>Quantized Hard-Sigmoid (<code>clamp(x + 3, 0, 6)</code>)</td></tr>
         <tr><td><code>vmean</code></td><td><code>vmean r0 v0</code></td><td>Hardware 4-lane arithmetic mean (<code>addv</code> + <code>asr #2</code>)</td></tr>
         <tr><td><code>vavg</code></td><td><code>vavg v0 v1</code></td><td>Element-wise 4-lane signed halving add (<code>shadd.4s</code>)</td></tr>
+        <tr><td><code>vmov</code></td><td><code>vmov v0 v1</code></td><td>Copy 128-bit NEON vector register <code>v1</code> into <code>v0</code></td></tr>
+        <tr><td><code>vmla / vmls</code></td><td><code>vmla v0 v1 v2</code></td><td>4-lane NEON Fused Multiply-Add / Subtract (<code>mla.4s</code> / <code>mls.4s</code>)</td></tr>
+        <tr><td><code>vhardswish</code></td><td><code>vhardswish v0</code></td><td>Quantized MobileNetV3 Hard-Swish (<code>x * clamp(x + 3, 0, 6)</code>)</td></tr>
         <tr><td><code>xor / popcnt</code></td><td><code>popcnt r3 r1</code></td><td>1-bit Binary Neural Network XOR &amp; hardware bit-count</td></tr>
         <tr><td><code>hlt</code></td><td><code>hlt</code></td><td>Halt VM execution</td></tr>
       </tbody>

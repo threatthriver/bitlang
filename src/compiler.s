@@ -478,6 +478,34 @@ pass2_compile:
 
     adrp x0, tok1@PAGE
     add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vmov@PAGE
+    add x1, x1, kw_vmov@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vmov
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vmla@PAGE
+    add x1, x1, kw_vmla@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vmla
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vmls@PAGE
+    add x1, x1, kw_vmls@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vmls
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vhardswish@PAGE
+    add x1, x1, kw_vhardswish@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vhardswish
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
     adrp x1, kw_xor@PAGE
     add x1, x1, kw_xor@PAGEOFF
     bl str_eq
@@ -753,6 +781,10 @@ pass2_compile:
 
 .emit_vavg:
     mov x23, #OP_VAVG
+    b .emit_vbin_common
+
+.emit_vmov:
+    mov x23, #OP_VMOV
 
 .emit_vbin_common:
     adrp x0, tok2@PAGE
@@ -790,6 +822,10 @@ pass2_compile:
 
 .emit_vhardsig:
     mov x23, #OP_VHARDSIG
+    b .emit_vunary_common
+
+.emit_vhardswish:
+    mov x23, #OP_VHARDSWISH
 
 .emit_vunary_common:
     adrp x0, tok2@PAGE
@@ -847,6 +883,32 @@ pass2_compile:
     lsl x22, x22, #4
     orr x2, x22, x0
     mov x0, #OP_VGET
+    mov x1, x21
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_vmla:
+    mov x23, #OP_VMLA
+    b .emit_vtri_common
+
+.emit_vmls:
+    mov x23, #OP_VMLS
+
+.emit_vtri_common:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_vreg
+    mov x21, x0
+    adrp x0, tok3@PAGE
+    add x0, x0, tok3@PAGEOFF
+    bl parse_vreg
+    mov x22, x0
+    adrp x0, tok4@PAGE
+    add x0, x0, tok4@PAGEOFF
+    bl parse_vreg
+    lsl x22, x22, #4
+    orr x2, x22, x0
+    mov x0, x23
     mov x1, x21
     bl emit_word
     b .p2_skip_nl
@@ -1090,6 +1152,10 @@ kw_vnot:    .asciz "vnot"
 kw_vhardsig: .asciz "vhardsig"
 kw_vmean:   .asciz "vmean"
 kw_vavg:    .asciz "vavg"
+kw_vmov:    .asciz "vmov"
+kw_vmla:    .asciz "vmla"
+kw_vmls:    .asciz "vmls"
+kw_vhardswish: .asciz "vhardswish"
 kw_xor:    .asciz "xor"
 kw_popcnt: .asciz "popcnt"
 kw_hlt:    .asciz "hlt"

@@ -26,6 +26,7 @@ test: $(TARGET)
 	./$(TARGET) examples/mobilenet_ai_demo.bit
 	./$(TARGET) examples/bnn_simd_demo.bit
 	./$(TARGET) examples/gap_hardsig_demo.bit
+	./$(TARGET) examples/fused_mac_demo.bit
 	./$(TARGET) -r out.bin
 
 clean:

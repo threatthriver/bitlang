@@ -27,6 +27,9 @@
   - `vhardsig` — Quantized Hard-Sigmoid (`clamp(x + 3, 0, 6)`)
   - `vmean` — Hardware 4-lane arithmetic mean (`addv` + `asr #2`) for Global Average Pooling
   - `vavg` — Element-wise 4-lane NEON signed halving add (`shadd.4s`)
+  - `vmov` — 128-bit NEON vector register copy (`vX = vY`) for residual skip-connections
+  - `vmla` / `vmls` — 4-lane NEON Fused Multiply-Add (`mla.4s`) & Multiply-Subtract (`mls.4s`)
+  - `vhardswish` — Quantized MobileNetV3 Hard-Swish (`x * clamp(x + 3, 0, 6)`)
   - `vdot` — Hardware 4-lane dot product (`mul.4s` + `addv`)
   - `vmax` / `vsum` — Hardware 4-lane max & sum pooling (`smaxv` / `addv`)
   - `vargmax` / `vargmin` — Hardware 4-lane NEON argmax/argmin index (`0..3`)
@@ -59,6 +62,7 @@ bitlang/
     ├── mobilenet_ai_demo.bit # MobileNet ReLU6, vsign, vsq & vnorm2 NEON demo
     ├── bnn_simd_demo.bit # 128-bit NEON vand, vor, vxor & vpopcnt BNN demo
     ├── gap_hardsig_demo.bit # Hard-Sigmoid, GAP vmean, vavg & 128-bit vnot demo
+    ├── fused_mac_demo.bit # MobileNetV3 Hard-Swish, NEON vmla/vmls & vmov skip-connection demo
     ├── neural_layer.bit # 2-neuron ReLU classifier using NEON dot products
     ├── tensor_pool.bit  # Residual bias, gating, ReLU & NEON max/sum pooling demo
     ├── demo.bit         # Low-level Fibonacci sequence example
@@ -166,6 +170,10 @@ clang -arch arm64 -o bitc src/*.s
 | `vhardsig vX` | `vhardsig v0` | Quantized Hard-Sigmoid (`clamp(x + 3, 0, 6)`) |
 | `vmean rX vY` | `vmean r0 v0` | Hardware 4-lane arithmetic mean (`addv` + `asr #2`) into `rX` |
 | `vavg vX vY` | `vavg v0 v1` | Element-wise 4-lane signed halving add (`shadd.4s`) |
+| `vmov vX vY` | `vmov v0 v1` | Copy 128-bit NEON vector register `vY` into `vX` |
+| `vmla vX vY vZ` | `vmla v0 v1 v2` | 4-lane NEON Fused Multiply-Add (`vX += vY * vZ` via `mla.4s`) |
+| `vmls vX vY vZ` | `vmls v0 v1 v2` | 4-lane NEON Fused Multiply-Subtract (`vX -= vY * vZ` via `mls.4s`) |
+| `vhardswish vX` | `vhardswish v0` | Quantized MobileNetV3 Hard-Swish (`x * clamp(x + 3, 0, 6)`) |
 | `vout vX` | `vout v0` | Print all 4 lanes of `vX` |
 | `xor rX rY` | `xor r1 r2` | Bitwise XOR |
 | `popcnt rX rY` | `popcnt r3 r1` | Hardware bit population count |

@@ -74,7 +74,11 @@ let hamming = vpopcnt(a)          // 128-bit NEON cnt.16b + uaddlv
 vnot a                            // 128-bit NEON bitwise NOT (mvn.16b)
 vhardsig a                        // Quantized Hard-Sigmoid: clamp(x + 3, 0, 6)
 let gap = vmean(a)                // Global Average Pooling (addv + asr #2)
-vavg a, b                         // Element-wise halving add (shadd.4s)</code></pre>
+vavg a, b                         // Element-wise halving add (shadd.4s)
+vmov b, a                         // 128-bit NEON vector copy (residual skip)
+vhardswish a                      // MobileNetV3 Hard-Swish: x * clamp(x + 3, 0, 6)
+vmla a, b, c                      // Fused Multiply-Add: a += b * c (mla.4s)
+vmls a, b, c                      // Fused Multiply-Subtract: a -= b * c (mls.4s)</code></pre>
 
     <h2>1-Bit Binary Neural Network Primitives</h2>
     <pre><code>set r1 170                        // 10101010

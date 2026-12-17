@@ -107,6 +107,10 @@
 .equ OP_VHARDSIG,  0x5A
 .equ OP_VMEAN,     0x5B
 .equ OP_VAVG,      0x5C
+.equ OP_VMOV,      0x5D
+.equ OP_VMLA,      0x5E
+.equ OP_VMLS,      0x5F
+.equ OP_VHARDSWISH, 0x60
 
 .equ OP_HLT,     0xFF
 

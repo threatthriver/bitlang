@@ -111,6 +111,12 @@ try_compile_hl:
     cbnz x0, .hl_do_vhardsig
 
     mov x0, x21
+    adrp x1, hl_vhardswish@PAGE
+    add x1, x1, hl_vhardswish@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vhardswish
+
+    mov x0, x21
     adrp x1, hl_vfill@PAGE
     add x1, x1, hl_vfill@PAGEOFF
     bl str_eq
@@ -187,6 +193,24 @@ try_compile_hl:
     add x1, x1, hl_vavg@PAGEOFF
     bl str_eq
     cbnz x0, .hl_do_vavg
+
+    mov x0, x21
+    adrp x1, hl_vmov@PAGE
+    add x1, x1, hl_vmov@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vmov
+
+    mov x0, x21
+    adrp x1, hl_vmla@PAGE
+    add x1, x1, hl_vmla@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vmla
+
+    mov x0, x21
+    adrp x1, hl_vmls@PAGE
+    add x1, x1, hl_vmls@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vmls
 
     // Check "print_hex", "print_bin", "assert"
     mov x0, x21
@@ -474,6 +498,9 @@ try_compile_hl:
     b .hl_vunary
 .hl_do_vhardsig:
     mov x22, #OP_VHARDSIG
+    b .hl_vunary
+.hl_do_vhardswish:
+    mov x22, #OP_VHARDSWISH
 .hl_vunary:
     mov x0, x19
     bl skip_spaces
@@ -484,7 +511,7 @@ try_compile_hl:
     add x0, x0, hl_name@PAGEOFF
     bl find_vvar
     cmp x0, #0
-    b.lt .hl_handled
+    b.lt .hl_not_handled
     mov x1, x0
     mov x0, x22
     mov x2, #0
@@ -585,6 +612,9 @@ try_compile_hl:
     b .hl_do_vop
 .hl_do_vavg:
     mov x22, #OP_VAVG
+    b .hl_do_vop
+.hl_do_vmov:
+    mov x22, #OP_VMOV
 .hl_do_vop:
     mov x0, x19
     bl skip_seps
@@ -610,6 +640,57 @@ try_compile_hl:
     b.lt .hl_not_handled
 
     mov x2, x0
+    mov x0, x22
+    mov x1, x23
+    bl emit_word_hl
+    b .hl_handled
+
+// -----------------------------------------------------------------------------
+// vmla <vdst>, <vsrc1>, <vsrc2> | vmls <vdst>, <vsrc1>, <vsrc2>
+// Falls back to low-level assembler when operands are not named vec variables.
+// -----------------------------------------------------------------------------
+.hl_do_vmla:
+    mov x22, #OP_VMLA
+    b .hl_do_vtri
+.hl_do_vmls:
+    mov x22, #OP_VMLS
+.hl_do_vtri:
+    mov x0, x19
+    bl skip_seps
+    adrp x1, hl_atom1@PAGE
+    add x1, x1, hl_atom1@PAGEOFF
+    bl read_ident
+    bl skip_seps
+    adrp x1, hl_atom2@PAGE
+    add x1, x1, hl_atom2@PAGEOFF
+    bl read_ident
+    bl skip_seps
+    adrp x1, hl_name@PAGE
+    add x1, x1, hl_name@PAGEOFF
+    bl read_ident
+
+    adrp x0, hl_atom1@PAGE
+    add x0, x0, hl_atom1@PAGEOFF
+    bl find_vvar
+    cmp x0, #0
+    b.lt .hl_not_handled
+    mov x23, x0
+
+    adrp x0, hl_atom2@PAGE
+    add x0, x0, hl_atom2@PAGEOFF
+    bl find_vvar
+    cmp x0, #0
+    b.lt .hl_not_handled
+    mov x19, x0
+
+    adrp x0, hl_name@PAGE
+    add x0, x0, hl_name@PAGEOFF
+    bl find_vvar
+    cmp x0, #0
+    b.lt .hl_not_handled
+
+    lsl x19, x19, #4
+    orr x2, x19, x0
     mov x0, x22
     mov x1, x23
     bl emit_word_hl
@@ -2452,7 +2533,11 @@ hl_vsign:      .asciz "vsign"
 hl_vsq:        .asciz "vsq"
 hl_vnot:       .asciz "vnot"
 hl_vhardsig:   .asciz "vhardsig"
+hl_vhardswish: .asciz "vhardswish"
 hl_vavg:       .asciz "vavg"
+hl_vmov:       .asciz "vmov"
+hl_vmla:       .asciz "vmla"
+hl_vmls:       .asciz "vmls"
 hl_vfill:      .asciz "vfill"
 hl_vscale:     .asciz "vscale"
 hl_vclamp:     .asciz "vclamp"

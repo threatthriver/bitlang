@@ -218,6 +218,14 @@ execute_binary:
     b.eq .vm_vmean
     cmp w24, #OP_VAVG
     b.eq .vm_vavg
+    cmp w24, #OP_VMOV
+    b.eq .vm_vmov
+    cmp w24, #OP_VMLA
+    b.eq .vm_vmla
+    cmp w24, #OP_VMLS
+    b.eq .vm_vmls
+    cmp w24, #OP_VHARDSWISH
+    b.eq .vm_vhardswish
     b .vm_loop
 
 .vm_set_imm:
@@ -1210,6 +1218,57 @@ execute_binary:
     ldr q0, [x0]
     ldr q1, [x1]
     shadd v0.4s, v0.4s, v1.4s
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vmov:
+    and w25, w25, #3
+    and w26, w26, #3
+    add x0, x27, x25, lsl #4
+    add x1, x27, x26, lsl #4
+    ldr q0, [x1]
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vmla:
+    and w25, w25, #3
+    ubfx w1, w26, #4, #2
+    and w2, w26, #3
+    add x0, x27, x25, lsl #4
+    add x3, x27, x1, lsl #4
+    add x4, x27, x2, lsl #4
+    ldr q0, [x0]
+    ldr q1, [x3]
+    ldr q2, [x4]
+    mla v0.4s, v1.4s, v2.4s
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vmls:
+    and w25, w25, #3
+    ubfx w1, w26, #4, #2
+    and w2, w26, #3
+    add x0, x27, x25, lsl #4
+    add x3, x27, x1, lsl #4
+    add x4, x27, x2, lsl #4
+    ldr q0, [x0]
+    ldr q1, [x3]
+    ldr q2, [x4]
+    mls v0.4s, v1.4s, v2.4s
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vhardswish:
+    and w25, w25, #3
+    add x0, x27, x25, lsl #4
+    ldr q0, [x0]
+    movi v1.4s, #3
+    add v3.4s, v0.4s, v1.4s
+    movi v1.4s, #0
+    movi v2.4s, #6
+    smax v3.4s, v3.4s, v1.4s
+    smin v3.4s, v3.4s, v2.4s
+    mul v0.4s, v0.4s, v3.4s
     str q0, [x0]
     b .vm_loop
 

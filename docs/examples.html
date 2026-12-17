@@ -29,6 +29,11 @@
       <thead><tr><th>File</th><th>Focus</th><th>Run Command</th></tr></thead>
       <tbody>
         <tr>
+          <td><a href="https://github.com/threatthriver/bitlang/blob/main/examples/fused_mac_demo.bit"><code>examples/fused_mac_demo.bit</code></a></td>
+          <td>MobileNetV3 Hard-Swish (<code>vhardswish</code>), NEON Fused MAC (<code>vmla</code>/<code>vmls</code>) &amp; <code>vmov</code></td>
+          <td><code>./bitc examples/fused_mac_demo.bit</code></td>
+        </tr>
+        <tr>
           <td><a href="https://github.com/threatthriver/bitlang/blob/main/examples/gap_hardsig_demo.bit"><code>examples/gap_hardsig_demo.bit</code></a></td>
           <td>Hard-Sigmoid (<code>vhardsig</code>), GAP (<code>vmean()</code>), <code>vavg</code> &amp; 128-bit <code>vnot</code></td>
           <td><code>./bitc examples/gap_hardsig_demo.bit</code></td>

@@ -1,0 +1,60 @@
+// fused_mac_demo.bit - MobileNetV3 Hard-Swish (vhardswish), NEON Fused MAC (vmla/vmls) & vmov
+
+print "=== Fused NEON MAC, Hard-Swish & Skip-Connection Demo ==="
+
+// 1. Save residual skip connection via 128-bit NEON vmov, then apply vhardswish:
+//    vhardswish(x) = x * clamp(x + 3, 0, 6)
+vec x = [2, -1, 4, -5]
+vec skip = [0, 0, 0, 0]
+vmov skip, x
+vhardswish x
+// [2*5, -1*2, 4*6, -5*0] = [10, -2, 24, 0]
+print x
+let h0 = vget(x, 0)
+let h1 = vget(x, 1)
+let h2 = vget(x, 2)
+let h3 = vget(x, 3)
+assert h0 == 10
+assert h1 == -2
+assert h2 == 24
+assert h3 == 0
+
+// Residual skip addition: x + skip = [12, -3, 28, -5]
+vadd x, skip
+print x
+let r0 = vget(x, 0)
+let r1 = vget(x, 1)
+let r2 = vget(x, 2)
+let r3 = vget(x, 3)
+assert r0 == 12
+assert r1 == -3
+assert r2 == 28
+assert r3 == -5
+
+// 2. 4-lane NEON Fused Multiply-Accumulate (vmla: x += w * act)
+vec w = [2, -3, 4, 5]
+vec act = [10, 5, 2, -1]
+vmla x, w, act
+// [12+20, -3-15, 28+8, -5-5] = [32, -18, 36, -10]
+print x
+let m0 = vget(x, 0)
+let m1 = vget(x, 1)
+let m2 = vget(x, 2)
+let m3 = vget(x, 3)
+assert m0 == 32
+assert m1 == -18
+assert m2 == 36
+assert m3 == -10
+
+// 3. 4-lane NEON Fused Multiply-Subtract (vmls: x -= w * skip)
+vmls x, w, skip
+// [32-4, -18-3, 36-16, -10+25] = [28, -21, 20, 15]
+print x
+let s0 = vget(x, 0)
+let s1 = vget(x, 1)
+let s2 = vget(x, 2)
+let s3 = vget(x, 3)
+assert s0 == 28
+assert s1 == -21
+assert s2 == 20
+assert s3 == 15
