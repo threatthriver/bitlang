@@ -116,6 +116,24 @@ try_compile_hl:
     bl str_eq
     cbnz x0, .hl_do_vemax
 
+    mov x0, x21
+    adrp x1, hl_vshr@PAGE
+    add x1, x1, hl_vshr@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vshr
+
+    mov x0, x21
+    adrp x1, hl_vshl@PAGE
+    add x1, x1, hl_vshl@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vshl
+
+    mov x0, x21
+    adrp x1, hl_vabd@PAGE
+    add x1, x1, hl_vabd@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vabd
+
     // Check "print_hex", "print_bin", "assert"
     mov x0, x21
     adrp x1, hl_print_hex@PAGE
@@ -415,6 +433,12 @@ try_compile_hl:
     b .hl_vimm
 .hl_do_vlrelu:
     mov x22, #OP_VLRELU
+    b .hl_vimm
+.hl_do_vshr:
+    mov x22, #OP_VSHR
+    b .hl_vimm
+.hl_do_vshl:
+    mov x22, #OP_VSHL
 .hl_vimm:
     mov x0, x19
     bl skip_spaces
@@ -477,6 +501,9 @@ try_compile_hl:
     b .hl_do_vop
 .hl_do_vemax:
     mov x22, #OP_VEMAX
+    b .hl_do_vop
+.hl_do_vabd:
+    mov x22, #OP_VABD
 .hl_do_vop:
     mov x0, x19
     bl skip_seps
@@ -1110,6 +1137,12 @@ compile_expr:
     cbnz x0, .ce_vsum
 
     mov x0, x19
+    adrp x1, hl_vnorm1_prefix@PAGE
+    add x1, x1, hl_vnorm1_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_vnorm1
+
+    mov x0, x19
     adrp x1, hl_vmin_prefix@PAGE
     add x1, x1, hl_vmin_prefix@PAGEOFF
     bl starts_with_hl
@@ -1604,6 +1637,10 @@ compile_expr:
 .ce_vargmin:
     add x19, x19, #3                // "argmin(" is 7 chars, .ce_vred skips 4
     mov x21, #OP_VARGMIN
+    b .ce_vred
+.ce_vnorm1:
+    add x19, x19, #3                // "vnorm1(" is 7 chars, .ce_vred skips 4
+    mov x21, #OP_VNORM1
 .ce_vred:
     add x0, x19, #4                 // skip "max(" or "sum("
     bl skip_spaces
@@ -2305,6 +2342,9 @@ hl_vclamp:     .asciz "vclamp"
 hl_vlrelu:     .asciz "vlrelu"
 hl_vemin:      .asciz "vemin"
 hl_vemax:      .asciz "vemax"
+hl_vshr:       .asciz "vshr"
+hl_vshl:       .asciz "vshl"
+hl_vabd:       .asciz "vabd"
 hl_print:      .asciz "print"
 hl_print_hex:  .asciz "print_hex"
 hl_print_bin:  .asciz "print_bin"
@@ -2323,6 +2363,7 @@ hl_vdist1_prefix: .asciz "vdist1("
 hl_vget_prefix: .asciz "vget("
 hl_max_prefix: .asciz "max("
 hl_sum_prefix: .asciz "sum("
+hl_vnorm1_prefix: .asciz "vnorm1("
 hl_vmin_prefix:.asciz "vmin("
 hl_argmax_prefix:.asciz "argmax("
 hl_argmin_prefix:.asciz "argmin("

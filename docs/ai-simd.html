@@ -58,7 +58,11 @@ let l1 = vdist1(a, b)             // NEON sub.4s + abs.4s + addv
 let l2_sq = vdist2(a, b)          // NEON sub.4s + mul.4s + addv
 vlrelu a 2                        // Quantized Leaky ReLU (neg lanes >> 2)
 vemin a, b                        // Element-wise NEON smin.4s
-vemax a, b                        // Element-wise NEON smax.4s</code></pre>
+vemax a, b                        // Element-wise NEON smax.4s
+vshl a 2                          // 4-lane NEON left shift (Q-format scale)
+vshr a 1                          // 4-lane NEON arithmetic right shift
+vabd a, b                         // Element-wise NEON sabd.4s (|a - b|)
+let l1n = vnorm1(a)               // Hardware L1 norm (abs.4s + addv)</code></pre>
 
     <h2>1-Bit Binary Neural Network Primitives</h2>
     <pre><code>set r1 170                        // 10101010

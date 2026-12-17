@@ -54,6 +54,9 @@
         <tr><td><code>vdist1 / vdist2</code></td><td><code>vdist1 r0 v0 v1</code></td><td>4-lane NEON L1 (Manhattan) / squared L2 distance</td></tr>
         <tr><td><code>vlrelu</code></td><td><code>vlrelu v0 2</code></td><td>Quantized Leaky ReLU (<code>x &gt;= 0 ? x : x &gt;&gt; shift</code>)</td></tr>
         <tr><td><code>vemin / vemax</code></td><td><code>vemin v0 v1</code></td><td>Element-wise NEON vector min / max (<code>smin.4s</code> / <code>smax.4s</code>)</td></tr>
+        <tr><td><code>vshr / vshl</code></td><td><code>vshr v0 2</code></td><td>4-lane NEON arithmetic right / left shift (<code>sshl.4s</code>)</td></tr>
+        <tr><td><code>vabd</code></td><td><code>vabd v0 v1</code></td><td>Element-wise 4-lane NEON absolute difference (<code>sabd.4s</code>)</td></tr>
+        <tr><td><code>vnorm1</code></td><td><code>vnorm1 r0 v0</code></td><td>Hardware 4-lane L1 norm (<code>abs.4s</code> + <code>addv</code>)</td></tr>
         <tr><td><code>xor / popcnt</code></td><td><code>popcnt r3 r1</code></td><td>1-bit Binary Neural Network XOR &amp; hardware bit-count</td></tr>
         <tr><td><code>hlt</code></td><td><code>hlt</code></td><td>Halt VM execution</td></tr>
       </tbody>

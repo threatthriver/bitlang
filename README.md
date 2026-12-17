@@ -14,6 +14,9 @@
   - `vadd` / `vmul` — 4-lane parallel NEON arithmetic
   - `vrelu` / `vlrelu` — Hardware ReLU (`smax.4s`) & quantized Leaky ReLU (`sshl` + `bsl`)
   - `vemin` / `vemax` — Element-wise NEON vector min/max (`smin.4s` / `smax.4s`)
+  - `vshl` / `vshr` — 4-lane NEON left shift & arithmetic right shift (`sshl.4s`)
+  - `vabd` — Element-wise 4-lane NEON absolute difference (`sabd.4s`)
+  - `vnorm1` — Hardware 4-lane L1 norm (`abs.4s` + `addv`)
   - `vdot` — Hardware 4-lane dot product (`mul.4s` + `addv`)
   - `vmax` / `vsum` — Hardware 4-lane max & sum pooling (`smaxv` / `addv`)
   - `vargmax` / `vargmin` — Hardware 4-lane NEON argmax/argmin index (`0..3`)
@@ -42,6 +45,7 @@ bitlang/
     ├── argmax_demo.bit  # NEON argmax() & argmin() 4-class classifier demo
     ├── knn_vget_demo.bit# NEON vdist2() L2 distance & vget() lane extraction demo
     ├── tinyml_ai.bit    # TinyML quantized Leaky ReLU, vemin/vemax, L1/L2 & argmax demo
+    ├── quantized_simd_demo.bit # Quantized vshl/vshr, vabd & vnorm1 NEON demo
     ├── neural_layer.bit # 2-neuron ReLU classifier using NEON dot products
     ├── tensor_pool.bit  # Residual bias, gating, ReLU & NEON max/sum pooling demo
     ├── demo.bit         # Low-level Fibonacci sequence example
@@ -133,6 +137,10 @@ clang -arch arm64 -o bitc src/*.s
 | `vlrelu vX shift` | `vlrelu v0 2` | Quantized Leaky ReLU (`x >= 0 ? x : x >> shift`) |
 | `vemin vX vY` | `vemin v0 v1` | Element-wise NEON vector minimum (`smin.4s`) |
 | `vemax vX vY` | `vemax v0 v1` | Element-wise NEON vector maximum (`smax.4s`) |
+| `vshr vX shift` | `vshr v0 2` | Arithmetic right shift all 4 lanes by `shift` (`sshl.4s`) |
+| `vshl vX shift` | `vshl v0 2` | Left shift all 4 lanes by `shift` (`sshl.4s`) |
+| `vabd vX vY` | `vabd v0 v1` | Element-wise 4-lane absolute difference (`sabd.4s`) |
+| `vnorm1 rX vY` | `vnorm1 r0 v0` | Hardware 4-lane L1 norm (`abs.4s` + `addv`) into `rX` |
 | `vout vX` | `vout v0` | Print all 4 lanes of `vX` |
 | `xor rX rY` | `xor r1 r2` | Bitwise XOR |
 | `popcnt rX rY` | `popcnt r3 r1` | Hardware bit population count |

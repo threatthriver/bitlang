@@ -1,0 +1,53 @@
+// quantized_simd_demo.bit - Quantized fixed-point shifts (vshl/vshr), vabd, and L1 norm (vnorm1)
+
+print "=== Quantized Fixed-Point & NEON vabd/vnorm1 Demo ==="
+
+// 1. Q-format fixed-point scaling with vshl and arithmetic requantization with vshr
+vec q = [3, -5, 7, -2]
+vshl q 2
+// [12, -20, 28, -8]
+print q
+let s0 = vget(q, 0)
+let s1 = vget(q, 1)
+let s2 = vget(q, 2)
+let s3 = vget(q, 3)
+assert s0 == 12
+assert s1 == -20
+assert s2 == 28
+assert s3 == -8
+
+vshr q 1
+// [6, -10, 14, -4]
+print q
+let r0 = vget(q, 0)
+let r1 = vget(q, 1)
+let r2 = vget(q, 2)
+let r3 = vget(q, 3)
+assert r0 == 6
+assert r1 == -10
+assert r2 == 14
+assert r3 == -4
+
+// 2. L1 norm via NEON abs.4s + addv: |6| + |-10| + |14| + |-4| = 34
+let l1_norm = vnorm1(q)
+print l1_norm
+assert l1_norm == 34
+
+// 3. Element-wise absolute difference (NEON sabd.4s)
+vec target = [10, -4, 14, -10]
+vabd q, target
+// [|6-10|, |-10-(-4)|, |14-14|, |-4-(-10)|] = [4, 6, 0, 6]
+print q
+let d0 = vget(q, 0)
+let d1 = vget(q, 1)
+let d2 = vget(q, 2)
+let d3 = vget(q, 3)
+assert d0 == 4
+assert d1 == 6
+assert d2 == 0
+assert d3 == 6
+
+// Sum of absolute differences matches L1 norm of residual = 16
+let sad = vnorm1(q)
+print sad
+assert sad == 16

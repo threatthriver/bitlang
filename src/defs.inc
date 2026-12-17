@@ -91,6 +91,10 @@
 .equ OP_VLRELU,    0x4A
 .equ OP_VEMIN,     0x4B
 .equ OP_VEMAX,     0x4C
+.equ OP_VSHR,      0x4D
+.equ OP_VSHL,      0x4E
+.equ OP_VABD,      0x4F
+.equ OP_VNORM1,    0x50
 
 .equ OP_HLT,     0xFF
 
