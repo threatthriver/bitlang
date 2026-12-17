@@ -422,6 +422,34 @@ pass2_compile:
 
     adrp x0, tok1@PAGE
     add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vand@PAGE
+    add x1, x1, kw_vand@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vand
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vor@PAGE
+    add x1, x1, kw_vor@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vor
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vxor@PAGE
+    add x1, x1, kw_vxor@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vxor
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_vpopcnt@PAGE
+    add x1, x1, kw_vpopcnt@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_vpopcnt
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
     adrp x1, kw_xor@PAGE
     add x1, x1, kw_xor@PAGEOFF
     bl str_eq
@@ -681,6 +709,18 @@ pass2_compile:
 
 .emit_vabd:
     mov x23, #OP_VABD
+    b .emit_vbin_common
+
+.emit_vand:
+    mov x23, #OP_VAND
+    b .emit_vbin_common
+
+.emit_vor:
+    mov x23, #OP_VOR
+    b .emit_vbin_common
+
+.emit_vxor:
+    mov x23, #OP_VXOR
 
 .emit_vbin_common:
     adrp x0, tok2@PAGE
@@ -803,6 +843,10 @@ pass2_compile:
 
 .emit_vnorm2:
     mov x22, #OP_VNORM2
+    b .emit_vred
+
+.emit_vpopcnt:
+    mov x22, #OP_VPOPCNT
 
 .emit_vred:
     adrp x0, tok2@PAGE
@@ -994,6 +1038,10 @@ kw_vrelu6:  .asciz "vrelu6"
 kw_vnorm2:  .asciz "vnorm2"
 kw_vsign:   .asciz "vsign"
 kw_vsq:     .asciz "vsq"
+kw_vand:    .asciz "vand"
+kw_vor:     .asciz "vor"
+kw_vxor:    .asciz "vxor"
+kw_vpopcnt: .asciz "vpopcnt"
 kw_xor:    .asciz "xor"
 kw_popcnt: .asciz "popcnt"
 kw_hlt:    .asciz "hlt"

@@ -66,7 +66,11 @@ let l1n = vnorm1(a)               // Hardware L1 norm (abs.4s + addv)
 vrelu6 a                          // MobileNet ReLU6: clamp(x, 0, 6)
 let l2n = vnorm2(a)               // Hardware squared L2 norm (mul.4s + addv)
 vsign a                           // Element-wise ternary sign (-1, 0, +1)
-vsq a                             // Element-wise square (mul.4s)</code></pre>
+vsq a                             // Element-wise square (mul.4s)
+vand a, b                         // 128-bit NEON bitwise AND
+vor a, b                          // 128-bit NEON bitwise OR
+vxor a, b                         // 128-bit NEON bitwise XOR (XNOR-Net)
+let hamming = vpopcnt(a)          // 128-bit NEON cnt.16b + uaddlv</code></pre>
 
     <h2>1-Bit Binary Neural Network Primitives</h2>
     <pre><code>set r1 170                        // 10101010

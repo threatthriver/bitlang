@@ -21,6 +21,8 @@
   - `vnorm2` — Hardware 4-lane squared L2 norm (`mul.4s` + `addv`)
   - `vsign` — Element-wise 4-lane NEON ternary signum (`-1`, `0`, `+1`)
   - `vsq` — Element-wise 4-lane NEON square (`mul.4s`)
+  - `vand` / `vor` / `vxor` — 128-bit NEON bitwise AND / OR / XOR (`and.16b` / `orr.16b` / `eor.16b`)
+  - `vpopcnt` — Hardware 128-bit NEON population count (`cnt.16b` + `uaddlv`)
   - `vdot` — Hardware 4-lane dot product (`mul.4s` + `addv`)
   - `vmax` / `vsum` — Hardware 4-lane max & sum pooling (`smaxv` / `addv`)
   - `vargmax` / `vargmin` — Hardware 4-lane NEON argmax/argmin index (`0..3`)
@@ -51,6 +53,7 @@ bitlang/
     ├── tinyml_ai.bit    # TinyML quantized Leaky ReLU, vemin/vemax, L1/L2 & argmax demo
     ├── quantized_simd_demo.bit # Quantized vshl/vshr, vabd & vnorm1 NEON demo
     ├── mobilenet_ai_demo.bit # MobileNet ReLU6, vsign, vsq & vnorm2 NEON demo
+    ├── bnn_simd_demo.bit # 128-bit NEON vand, vor, vxor & vpopcnt BNN demo
     ├── neural_layer.bit # 2-neuron ReLU classifier using NEON dot products
     ├── tensor_pool.bit  # Residual bias, gating, ReLU & NEON max/sum pooling demo
     ├── demo.bit         # Low-level Fibonacci sequence example
@@ -150,6 +153,10 @@ clang -arch arm64 -o bitc src/*.s
 | `vnorm2 rX vY` | `vnorm2 r0 v0` | Hardware 4-lane squared L2 norm (`mul.4s` + `addv`) into `rX` |
 | `vsign vX` | `vsign v0` | Element-wise 4-lane ternary signum (`-1`, `0`, `+1`) |
 | `vsq vX` | `vsq v0` | Element-wise 4-lane NEON square (`mul.4s`) |
+| `vand vX vY` | `vand v0 v1` | 128-bit NEON bitwise AND (`and.16b`) |
+| `vor vX vY` | `vor v0 v1` | 128-bit NEON bitwise OR (`orr.16b`) |
+| `vxor vX vY` | `vxor v0 v1` | 128-bit NEON bitwise XOR (`eor.16b`) |
+| `vpopcnt rX vY` | `vpopcnt r0 v0` | Hardware 128-bit NEON population count (`cnt.16b` + `uaddlv`) into `rX` |
 | `vout vX` | `vout v0` | Print all 4 lanes of `vX` |
 | `xor rX rY` | `xor r1 r2` | Bitwise XOR |
 | `popcnt rX rY` | `popcnt r3 r1` | Hardware bit population count |

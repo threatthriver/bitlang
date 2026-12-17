@@ -152,6 +152,24 @@ try_compile_hl:
     bl str_eq
     cbnz x0, .hl_do_vabd
 
+    mov x0, x21
+    adrp x1, hl_vand@PAGE
+    add x1, x1, hl_vand@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vand
+
+    mov x0, x21
+    adrp x1, hl_vor@PAGE
+    add x1, x1, hl_vor@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vor
+
+    mov x0, x21
+    adrp x1, hl_vxor@PAGE
+    add x1, x1, hl_vxor@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_vxor
+
     // Check "print_hex", "print_bin", "assert"
     mov x0, x21
     adrp x1, hl_print_hex@PAGE
@@ -531,6 +549,15 @@ try_compile_hl:
     b .hl_do_vop
 .hl_do_vabd:
     mov x22, #OP_VABD
+    b .hl_do_vop
+.hl_do_vand:
+    mov x22, #OP_VAND
+    b .hl_do_vop
+.hl_do_vor:
+    mov x22, #OP_VOR
+    b .hl_do_vop
+.hl_do_vxor:
+    mov x22, #OP_VXOR
 .hl_do_vop:
     mov x0, x19
     bl skip_seps
@@ -1176,6 +1203,12 @@ compile_expr:
     cbnz x0, .ce_vnorm2
 
     mov x0, x19
+    adrp x1, hl_vpopcnt_prefix@PAGE
+    add x1, x1, hl_vpopcnt_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_vpopcnt
+
+    mov x0, x19
     adrp x1, hl_vmin_prefix@PAGE
     add x1, x1, hl_vmin_prefix@PAGEOFF
     bl starts_with_hl
@@ -1678,6 +1711,10 @@ compile_expr:
 .ce_vnorm2:
     add x19, x19, #3                // "vnorm2(" is 7 chars, .ce_vred skips 4
     mov x21, #OP_VNORM2
+    b .ce_vred
+.ce_vpopcnt:
+    add x19, x19, #4                // "vpopcnt(" is 8 chars, .ce_vred skips 4
+    mov x21, #OP_VPOPCNT
 .ce_vred:
     add x0, x19, #4                 // skip "max(" or "sum("
     bl skip_spaces
@@ -2385,6 +2422,9 @@ hl_vemax:      .asciz "vemax"
 hl_vshr:       .asciz "vshr"
 hl_vshl:       .asciz "vshl"
 hl_vabd:       .asciz "vabd"
+hl_vand:       .asciz "vand"
+hl_vor:        .asciz "vor"
+hl_vxor:       .asciz "vxor"
 hl_print:      .asciz "print"
 hl_print_hex:  .asciz "print_hex"
 hl_print_bin:  .asciz "print_bin"
@@ -2405,6 +2445,7 @@ hl_max_prefix: .asciz "max("
 hl_sum_prefix: .asciz "sum("
 hl_vnorm1_prefix: .asciz "vnorm1("
 hl_vnorm2_prefix: .asciz "vnorm2("
+hl_vpopcnt_prefix: .asciz "vpopcnt("
 hl_vmin_prefix:.asciz "vmin("
 hl_argmax_prefix:.asciz "argmax("
 hl_argmin_prefix:.asciz "argmin("

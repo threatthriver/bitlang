@@ -99,6 +99,10 @@
 .equ OP_VNORM2,    0x52
 .equ OP_VSIGN,     0x53
 .equ OP_VSQ,       0x54
+.equ OP_VAND,      0x55
+.equ OP_VOR,       0x56
+.equ OP_VXOR,      0x57
+.equ OP_VPOPCNT,   0x58
 
 .equ OP_HLT,     0xFF
 

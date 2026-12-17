@@ -202,6 +202,14 @@ execute_binary:
     b.eq .vm_vsign
     cmp w24, #OP_VSQ
     b.eq .vm_vsq
+    cmp w24, #OP_VAND
+    b.eq .vm_vand
+    cmp w24, #OP_VOR
+    b.eq .vm_vor
+    cmp w24, #OP_VXOR
+    b.eq .vm_vxor
+    cmp w24, #OP_VPOPCNT
+    b.eq .vm_vpopcnt
     b .vm_loop
 
 .vm_set_imm:
@@ -1108,6 +1116,50 @@ execute_binary:
     ldr q0, [x0]
     mul v0.4s, v0.4s, v0.4s
     str q0, [x0]
+    b .vm_loop
+
+.vm_vand:
+    and w25, w25, #3
+    and w26, w26, #3
+    add x0, x27, x25, lsl #4
+    add x1, x27, x26, lsl #4
+    ldr q0, [x0]
+    ldr q1, [x1]
+    and v0.16b, v0.16b, v1.16b
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vor:
+    and w25, w25, #3
+    and w26, w26, #3
+    add x0, x27, x25, lsl #4
+    add x1, x27, x26, lsl #4
+    ldr q0, [x0]
+    ldr q1, [x1]
+    orr v0.16b, v0.16b, v1.16b
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vxor:
+    and w25, w25, #3
+    and w26, w26, #3
+    add x0, x27, x25, lsl #4
+    add x1, x27, x26, lsl #4
+    ldr q0, [x0]
+    ldr q1, [x1]
+    eor v0.16b, v0.16b, v1.16b
+    str q0, [x0]
+    b .vm_loop
+
+.vm_vpopcnt:
+    and w25, w25, #7
+    and w26, w26, #3
+    add x0, x27, x26, lsl #4
+    ldr q0, [x0]
+    cnt v0.16b, v0.16b
+    uaddlv h0, v0.16b
+    umov w0, v0.h[0]
+    str x0, [x20, x25, lsl #3]
     b .vm_loop
 
 .vm_done:

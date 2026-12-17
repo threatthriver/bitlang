@@ -61,6 +61,8 @@
         <tr><td><code>vnorm2</code></td><td><code>vnorm2 r0 v0</code></td><td>Hardware 4-lane squared L2 norm (<code>mul.4s</code> + <code>addv</code>)</td></tr>
         <tr><td><code>vsign</code></td><td><code>vsign v0</code></td><td>Element-wise 4-lane ternary signum (<code>-1</code>, <code>0</code>, <code>+1</code>)</td></tr>
         <tr><td><code>vsq</code></td><td><code>vsq v0</code></td><td>Element-wise 4-lane NEON square (<code>mul.4s</code>)</td></tr>
+        <tr><td><code>vand / vor / vxor</code></td><td><code>vxor v0 v1</code></td><td>128-bit NEON bitwise AND / OR / XOR (<code>.16b</code>)</td></tr>
+        <tr><td><code>vpopcnt</code></td><td><code>vpopcnt r0 v0</code></td><td>Hardware 128-bit NEON population count (<code>cnt.16b</code> + <code>uaddlv</code>)</td></tr>
         <tr><td><code>xor / popcnt</code></td><td><code>popcnt r3 r1</code></td><td>1-bit Binary Neural Network XOR &amp; hardware bit-count</td></tr>
         <tr><td><code>hlt</code></td><td><code>hlt</code></td><td>Halt VM execution</td></tr>
       </tbody>
