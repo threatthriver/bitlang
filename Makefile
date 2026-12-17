@@ -27,7 +27,8 @@ test: $(TARGET)
 	./$(TARGET) examples/bnn_simd_demo.bit
 	./$(TARGET) examples/gap_hardsig_demo.bit
 	./$(TARGET) examples/fused_mac_demo.bit
-	./$(TARGET) -r out.bin
+	./$(TARGET) examples/csv_analyzer.bit examples/sample_metrics.csv
+	./$(TARGET) -r out.bin examples/sample_metrics.csv
 
 clean:
 	rm -f $(TARGET) out.bin *.o

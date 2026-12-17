@@ -218,6 +218,12 @@ execute_binary:
     b.eq .vm_vmean
     cmp w24, #OP_VAVG
     b.eq .vm_vavg
+    cmp w24, #OP_FOPEN
+    b.eq .vm_fopen
+    cmp w24, #OP_FREAD_VEC
+    b.eq .vm_fread_vec
+    cmp w24, #OP_FCLOSE
+    b.eq .vm_fclose
     cmp w24, #OP_VMOV
     b.eq .vm_vmov
     cmp w24, #OP_VMLA
@@ -1220,6 +1226,188 @@ execute_binary:
     shadd v0.4s, v0.4s, v1.4s
     str q0, [x0]
     b .vm_loop
+
+.vm_fopen:
+    and w25, w25, #7
+    adrp x0, cli_data_path@PAGE
+    add x0, x0, cli_data_path@PAGEOFF
+    ldr x0, [x0]
+    cbz x0, .vm_fopen_fail
+    mov x1, #O_RDONLY
+    mov x2, #0
+    mov x16, #SYS_OPEN
+    svc #0x80
+    b.cs .vm_fopen_fail
+    adrp x1, data_fd@PAGE
+    add x1, x1, data_fd@PAGEOFF
+    str x0, [x1]
+    adrp x1, data_pos@PAGE
+    add x1, x1, data_pos@PAGEOFF
+    str xzr, [x1]
+    adrp x1, data_len@PAGE
+    add x1, x1, data_len@PAGEOFF
+    str xzr, [x1]
+    mov x0, #1
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+.vm_fopen_fail:
+    str xzr, [x20, x25, lsl #3]
+    b .vm_loop
+
+.vm_fclose:
+    adrp x1, data_fd@PAGE
+    add x1, x1, data_fd@PAGEOFF
+    ldr x0, [x1]
+    cmp x0, #0
+    b.le .vm_loop
+    str xzr, [x1]
+    mov x16, #SYS_CLOSE
+    svc #0x80
+    b .vm_loop
+
+.vm_fread_vec:
+    and w25, w25, #7                // dst rX
+    and w26, w26, #3                // vreg vY
+.fread_next_line:
+    bl stream_read_line
+    cbz x0, .fread_eof
+
+    // Skip leading spaces/tabs; skip empty, comment (#), or non-numeric header lines
+    adrp x9, line_buf@PAGE
+    add x9, x9, line_buf@PAGEOFF
+.fread_skip_ws:
+    ldrb w10, [x9]
+    cmp w10, #' '
+    b.eq .fread_ws_adv
+    cmp w10, #'\t'
+    b.eq .fread_ws_adv
+    cmp w10, #'\r'
+    b.eq .fread_ws_adv
+    b .fread_chk_num
+.fread_ws_adv:
+    add x9, x9, #1
+    b .fread_skip_ws
+.fread_chk_num:
+    cbz w10, .fread_next_line
+    cmp w10, #'-'
+    b.eq .fread_parse_lanes
+    cmp w10, #'0'
+    b.lt .fread_next_line
+    cmp w10, #'9'
+    b.gt .fread_next_line
+
+.fread_parse_lanes:
+    add x11, x27, x26, lsl #4       // &vm_vregs[vY]
+    str xzr, [x11]
+    str xzr, [x11, #8]
+    mov x12, #0                     // lane index 0..3
+.fread_lane_loop:
+    cmp x12, #4
+    b.ge .fread_row_ok
+.fread_skip_sep:
+    ldrb w10, [x9]
+    cbz w10, .fread_row_ok
+    cmp w10, #' '
+    b.eq .fread_sep_adv
+    cmp w10, #','
+    b.eq .fread_sep_adv
+    cmp w10, #';'
+    b.eq .fread_sep_adv
+    cmp w10, #'\t'
+    b.eq .fread_sep_adv
+    cmp w10, #'\r'
+    b.eq .fread_sep_adv
+    b .fread_parse_one
+.fread_sep_adv:
+    add x9, x9, #1
+    b .fread_skip_sep
+
+.fread_parse_one:
+    mov x13, #1                     // sign
+    cmp w10, #'-'
+    b.ne .fread_digits
+    mov x13, #-1
+    add x9, x9, #1
+.fread_digits:
+    mov x14, #0                     // acc
+.fread_dloop:
+    ldrb w10, [x9]
+    cmp w10, #'0'
+    b.lt .fread_ddone
+    cmp w10, #'9'
+    b.gt .fread_ddone
+    sub w10, w10, #'0'
+    mov x15, #10
+    mul x14, x14, x15
+    add x14, x14, x10
+    add x9, x9, #1
+    b .fread_dloop
+.fread_ddone:
+    mul x14, x14, x13
+    str w14, [x11, x12, lsl #2]
+    add x12, x12, #1
+    b .fread_lane_loop
+
+.fread_row_ok:
+    mov x0, #1
+    str x0, [x20, x25, lsl #3]
+    b .vm_loop
+.fread_eof:
+    str xzr, [x20, x25, lsl #3]
+    b .vm_loop
+
+// stream_read_line() -> x0 = 1 if line read (into line_buf), 0 if EOF
+stream_read_line:
+    adrp x9, line_buf@PAGE
+    add x9, x9, line_buf@PAGEOFF
+    mov x10, #0                     // line len
+    adrp x11, data_buf@PAGE
+    add x11, x11, data_buf@PAGEOFF
+    adrp x12, data_pos@PAGE
+    add x12, x12, data_pos@PAGEOFF
+    adrp x13, data_len@PAGE
+    add x13, x13, data_len@PAGEOFF
+    ldr x14, [x12]                  // pos
+    ldr x15, [x13]                  // len
+.srl_loop:
+    cmp x14, x15
+    b.lt .srl_have_byte
+    // Refill 64KB buffer
+    adrp x0, data_fd@PAGE
+    add x0, x0, data_fd@PAGEOFF
+    ldr x0, [x0]
+    cmp x0, #0
+    b.le .srl_eof
+    mov x1, x11
+    mov x2, #65536
+    mov x16, #SYS_READ
+    svc #0x80
+    b.cs .srl_eof
+    cbz x0, .srl_eof
+    mov x14, #0
+    mov x15, x0
+    str x15, [x13]
+.srl_have_byte:
+    ldrb w0, [x11, x14]
+    add x14, x14, #1
+    cmp w0, #'\n'
+    b.eq .srl_eol
+    cmp x10, #1022
+    b.ge .srl_loop
+    strb w0, [x9, x10]
+    add x10, x10, #1
+    b .srl_loop
+.srl_eol:
+    str x14, [x12]
+    strb wzr, [x9, x10]
+    mov x0, #1
+    ret
+.srl_eof:
+    str x14, [x12]
+    strb wzr, [x9, x10]
+    cmp x10, #0
+    cset x0, gt
+    ret
 
 .vm_vmov:
     and w25, w25, #3

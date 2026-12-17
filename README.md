@@ -37,6 +37,7 @@
   - `vdist1` / `vdist2` — Hardware 4-lane L1 (Manhattan) & squared L2 (Euclidean) distance
   - `vout` — Print 4-lane vector
 - **1-Bit Binary Neural Network Ops:** `xor` (`eor`) and hardware NEON `popcnt` (`cnt.8b` + `addv`).
+- **Streaming O(1)-RAM CSV & Telemetry File I/O:** `open_data()`, `read_vec(v)`, `close_data` stream multi-gigabyte CSV/numeric files in a fixed 64 KB buffer with ARM64 NEON SIMD analytics (`./bitc examples/csv_analyzer.bit examples/sample_metrics.csv`).
 
 ## Project Structure
 
@@ -170,6 +171,9 @@ clang -arch arm64 -o bitc src/*.s
 | `vhardsig vX` | `vhardsig v0` | Quantized Hard-Sigmoid (`clamp(x + 3, 0, 6)`) |
 | `vmean rX vY` | `vmean r0 v0` | Hardware 4-lane arithmetic mean (`addv` + `asr #2`) into `rX` |
 | `vavg vX vY` | `vavg v0 v1` | Element-wise 4-lane signed halving add (`shadd.4s`) |
+| `fopen rX` | `fopen r0` | Open CLI data file (`argv[2]` / `argv[3]`) for 64 KB streaming |
+| `fread_vec rX vY` | `fread_vec r0 v0` | Stream next CSV/numeric row (up to 4 ints) into `vY` |
+| `fclose` | `fclose` | Close streaming data file |
 | `vmov vX vY` | `vmov v0 v1` | Copy 128-bit NEON vector register `vY` into `vX` |
 | `vmla vX vY vZ` | `vmla v0 v1 v2` | 4-lane NEON Fused Multiply-Add (`vX += vY * vZ` via `mla.4s`) |
 | `vmls vX vY vZ` | `vmls v0 v1 v2` | 4-lane NEON Fused Multiply-Subtract (`vX -= vY * vZ` via `mls.4s`) |

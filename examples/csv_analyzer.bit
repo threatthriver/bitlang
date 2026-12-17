@@ -1,0 +1,65 @@
+// csv_analyzer.bit - Streaming O(1)-RAM CSV & Telemetry Metrics Analyzer (NEON SIMD)
+// Usage:
+//   ./bitc examples/csv_analyzer.bit examples/sample_metrics.csv
+//   ./bitc -r out.bin /path/to/any_large_metrics.csv
+
+let t0 = clock()
+
+print "=== BitLang Streaming CSV/Metrics Analyzer (O(1) RAM, NEON SIMD) ==="
+
+let ok = open_data()
+assert ok == 1
+
+vec row = [0, 0, 0, 0]
+vec total = [0, 0, 0, 0]
+vec vmin_col = [32767, 32767, 32767, 32767]
+vec vmax_col = [-32767, -32767, -32767, -32767]
+
+let count = 0
+let spikes = 0
+
+let has_row = read_vec(row)
+while has_row == 1 {
+    vadd total, row
+    vemin vmin_col, row
+    vemax vmax_col, row
+    count += 1
+
+    // Flag anomaly if latency_ms > 200 or errors > 0
+    let lat = vget(row, 0)
+    let err = vget(row, 3)
+    if lat > 200 {
+        spikes += 1
+    } else {
+        if err > 0 {
+            spikes += 1
+        }
+    }
+    has_row = read_vec(row)
+}
+
+close_data
+
+print "Rows processed:"
+print count
+print "Column Sums [latency_ms, cpu_pct, mem_mb, errors]:"
+print total
+print "Column Mins:"
+print vmin_col
+print "Column Maxs:"
+print vmax_col
+print "Anomaly Spikes (latency > 200ms or errors > 0):"
+print spikes
+
+assert count == 8
+assert spikes == 2
+let min_lat = vget(vmin_col, 0)
+let max_lat = vget(vmax_col, 0)
+let sum_err = vget(total, 3)
+assert min_lat == 38
+assert max_lat == 310
+assert sum_err == 8
+
+let elapsed = clock() - t0
+print "Elapsed ticks:"
+print elapsed

@@ -24,6 +24,12 @@
 .global vm_arrays
 .global arr_count
 .global prng_state
+.global cli_data_path
+.global data_fd
+.global data_pos
+.global data_len
+.global data_buf
+.global line_buf
 
 .align 2
 _main:
@@ -69,6 +75,14 @@ _main:
     cbnz x0, run_binary_mode
 
 compile_and_run:
+    // If argc >= 3, save argv[2] as optional cli_data_path
+    cmp x19, #3
+    b.lt .no_cli_data_c
+    ldr x0, [x20, #16]
+    adrp x1, cli_data_path@PAGE
+    add x1, x1, cli_data_path@PAGEOFF
+    str x0, [x1]
+.no_cli_data_c:
     ldr x19, [x20, #8]              // argv[1] = .bit file
 
     mov x0, x19
@@ -105,6 +119,14 @@ compile_and_run:
     svc #0x80
 
 run_binary_mode:
+    // If argc >= 4, save argv[3] as optional cli_data_path
+    cmp x19, #4
+    b.lt .no_cli_data_r
+    ldr x0, [x20, #24]
+    adrp x1, cli_data_path@PAGE
+    add x1, x1, cli_data_path@PAGEOFF
+    str x0, [x1]
+.no_cli_data_r:
     ldr x19, [x20, #16]             // argv[2] = .bin file
     mov x0, x19
     mov x1, #O_RDONLY
@@ -193,7 +215,7 @@ flag_ver_long: .asciz "--version"
 
 .align 3
 help_msg_len: .quad (help_msg_end - help_msg)
-help_msg: .ascii "BitLang ARM64 Compiler & NEON VM (v3.1)\nUsage:\n  bitc               Launch interactive REPL\n  bitc <file.bit>    Compile to out.bin and execute\n  bitc -r <file.bin> Execute precompiled 32-bit binary\n  bitc -h | --help   Show this help message\n  bitc -v | --version Show version\n"
+help_msg: .ascii "BitLang ARM64 Compiler & NEON VM (v3.2)\nUsage:\n  bitc                        Launch interactive REPL\n  bitc <file.bit> [data.csv]  Compile to out.bin and execute\n  bitc -r <file.bin> [data]   Execute precompiled 32-bit binary\n  bitc -h | --help            Show this help message\n  bitc -v | --version         Show version\n"
 help_msg_end:
 
 .align 3
@@ -229,3 +251,9 @@ tok1:        .space 64
 tok2:        .space 64
 tok3:        .space 64
 tok4:        .space 64
+cli_data_path: .space 8
+data_fd:       .space 8
+data_pos:      .space 8
+data_len:      .space 8
+line_buf:      .space 1024
+data_buf:      .space 65536

@@ -478,6 +478,27 @@ pass2_compile:
 
     adrp x0, tok1@PAGE
     add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_fopen@PAGE
+    add x1, x1, kw_fopen@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_fopen
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_fread_vec@PAGE
+    add x1, x1, kw_fread_vec@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_fread_vec
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
+    adrp x1, kw_fclose@PAGE
+    add x1, x1, kw_fclose@PAGEOFF
+    bl str_eq
+    cbnz x0, .emit_fclose
+
+    adrp x0, tok1@PAGE
+    add x0, x0, tok1@PAGEOFF
     adrp x1, kw_vmov@PAGE
     add x1, x1, kw_vmov@PAGEOFF
     bl str_eq
@@ -953,6 +974,10 @@ pass2_compile:
 
 .emit_vmean:
     mov x22, #OP_VMEAN
+    b .emit_vred
+
+.emit_fread_vec:
+    mov x22, #OP_FREAD_VEC
 
 .emit_vred:
     adrp x0, tok2@PAGE
@@ -998,6 +1023,23 @@ pass2_compile:
 
 .emit_hlt:
     mov x0, #OP_HLT
+    mov x1, #0
+    mov x2, #0
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_fopen:
+    adrp x0, tok2@PAGE
+    add x0, x0, tok2@PAGEOFF
+    bl parse_reg
+    mov x1, x0
+    mov x0, #OP_FOPEN
+    mov x2, #0
+    bl emit_word
+    b .p2_skip_nl
+
+.emit_fclose:
+    mov x0, #OP_FCLOSE
     mov x1, #0
     mov x2, #0
     bl emit_word
@@ -1152,6 +1194,9 @@ kw_vnot:    .asciz "vnot"
 kw_vhardsig: .asciz "vhardsig"
 kw_vmean:   .asciz "vmean"
 kw_vavg:    .asciz "vavg"
+kw_fopen:   .asciz "fopen"
+kw_fread_vec: .asciz "fread_vec"
+kw_fclose:  .asciz "fclose"
 kw_vmov:    .asciz "vmov"
 kw_vmla:    .asciz "vmla"
 kw_vmls:    .asciz "vmls"

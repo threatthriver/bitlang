@@ -1,0 +1,10 @@
+# Server Telemetry Metrics: latency_ms,cpu_pct,mem_mb,errors
+latency_ms,cpu_pct,mem_mb,errors
+42,18,512,0
+38,15,510,0
+55,24,520,0
+245,89,780,3
+44,19,515,0
+310,94,812,5
+40,17,514,0
+48,21,518,0

@@ -195,6 +195,12 @@ try_compile_hl:
     cbnz x0, .hl_do_vavg
 
     mov x0, x21
+    adrp x1, hl_close_data@PAGE
+    add x1, x1, hl_close_data@PAGEOFF
+    bl str_eq
+    cbnz x0, .hl_do_fclose
+
+    mov x0, x21
     adrp x1, hl_vmov@PAGE
     add x1, x1, hl_vmov@PAGEOFF
     bl str_eq
@@ -612,6 +618,14 @@ try_compile_hl:
     b .hl_do_vop
 .hl_do_vavg:
     mov x22, #OP_VAVG
+    b .hl_do_vop
+
+.hl_do_fclose:
+    mov x0, #OP_FCLOSE
+    mov x1, #0
+    mov x2, #0
+    bl emit_word_hl
+    b .hl_handled
     b .hl_do_vop
 .hl_do_vmov:
     mov x22, #OP_VMOV
@@ -1323,6 +1337,18 @@ compile_expr:
     cbnz x0, .ce_vmean
 
     mov x0, x19
+    adrp x1, hl_open_data_prefix@PAGE
+    add x1, x1, hl_open_data_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_fopen
+
+    mov x0, x19
+    adrp x1, hl_read_vec_prefix@PAGE
+    add x1, x1, hl_read_vec_prefix@PAGEOFF
+    bl starts_with_hl
+    cbnz x0, .ce_fread_vec
+
+    mov x0, x19
     adrp x1, hl_vmin_prefix@PAGE
     add x1, x1, hl_vmin_prefix@PAGEOFF
     bl starts_with_hl
@@ -1833,6 +1859,18 @@ compile_expr:
 .ce_vmean:
     add x19, x19, #2                // "vmean(" is 6 chars, .ce_vred skips 4
     mov x21, #OP_VMEAN
+    b .ce_vred
+
+.ce_fopen:
+    mov x0, #OP_FOPEN
+    mov x1, #0                      // r0
+    mov x2, #0
+    bl emit_word_hl
+    b .ce_done
+
+.ce_fread_vec:
+    add x19, x19, #5                // "read_vec(" is 9 chars, .ce_vred skips 4
+    mov x21, #OP_FREAD_VEC
 .ce_vred:
     add x0, x19, #4                 // skip "max(" or "sum("
     bl skip_spaces
@@ -2535,6 +2573,7 @@ hl_vnot:       .asciz "vnot"
 hl_vhardsig:   .asciz "vhardsig"
 hl_vhardswish: .asciz "vhardswish"
 hl_vavg:       .asciz "vavg"
+hl_close_data: .asciz "close_data"
 hl_vmov:       .asciz "vmov"
 hl_vmla:       .asciz "vmla"
 hl_vmls:       .asciz "vmls"
@@ -2572,6 +2611,8 @@ hl_vnorm1_prefix: .asciz "vnorm1("
 hl_vnorm2_prefix: .asciz "vnorm2("
 hl_vpopcnt_prefix: .asciz "vpopcnt("
 hl_vmean_prefix: .asciz "vmean("
+hl_open_data_prefix: .asciz "open_data("
+hl_read_vec_prefix: .asciz "read_vec("
 hl_vmin_prefix:.asciz "vmin("
 hl_argmax_prefix:.asciz "argmax("
 hl_argmin_prefix:.asciz "argmin("

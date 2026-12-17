@@ -111,6 +111,9 @@
 .equ OP_VMLA,      0x5E
 .equ OP_VMLS,      0x5F
 .equ OP_VHARDSWISH, 0x60
+.equ OP_FOPEN,     0x61
+.equ OP_FREAD_VEC, 0x62
+.equ OP_FCLOSE,    0x63
 
 .equ OP_HLT,     0xFF
 
